@@ -12,16 +12,16 @@
   // 로그인 권한에 맞는 매장 목록
   function scopeStores() {
     const me = DB.me;
-    if (me.role === 'admin') return C.STORES;
+    if (DB.seesAll()) return C.STORES;
     if (me.role === 'manager') return C.STORES.filter(s => s.region === me.region);
-    return C.STORES.filter(s => s.id === me.store_id);
+    return C.STORES.filter(s => s.id === me.store_id); // 점장·판매사 = 내 매장
   }
   // 매장 소속 직원(재직 중)
   const staffOf = sid => DB.members.filter(m => m.store_id === sid && m.active !== false);
 
   VIEWS.schedule = async (el, mod) => {
     const me = DB.me;
-    const canEdit = me.role === 'admin' || me.role === 'manager';
+    const canEdit = DB.canWrite(mod);
     const stores = scopeStores();
     if (!stores.length) { el.innerHTML = '<div class="empty">볼 수 있는 매장이 없습니다</div>'; return; }
 
@@ -91,7 +91,7 @@
           ${members.length === 0 ? '<span class="badge red">이 매장에 등록된 직원이 없습니다</span>' : ''}
         </div>
 
-        <div class="cal">
+        <div class="cal sched-cal">
           <div class="cal-head">${WD.map((w, i) => `<div class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('')}</div>
           <div class="cal-grid">${cells.map(cellHtml).join('')}</div>
         </div>`;

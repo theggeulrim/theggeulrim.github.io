@@ -20,9 +20,10 @@
     const tStoreRank = Object.entries(tStore).sort((a, b) => b[1] - a[1]);
     const tSellerRank = Object.entries(tSeller).sort((a, b) => b[1] - a[1]);
     const todayTypeStr = Object.entries(tType).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(' · ');
-    // 상위 5위만, 매장이 많아도 조잡하지 않게 나머지는 한 줄로 접음
+    // 상위 5위만, 매장이 많아도 조잡하지 않게 나머지는 한 줄로 접음. 1~3위는 메달.
+    const medal = ['🥇', '🥈', '🥉'];
     const rankList = (arr, nameFn, unit) => arr.length
-      ? `<ol class="trank">${arr.slice(0, 5).map(([k, n], i) => `<li><span class="rk">${i + 1}</span><span class="nm">${esc(nameFn(k))}</span><b>${n}</b></li>`).join('')}${arr.length > 5 ? `<li class="rest">그 외 ${arr.length - 5}${unit} 개통</li>` : ''}</ol>`
+      ? `<ol class="trank">${arr.slice(0, 5).map(([k, n], i) => `<li><span class="rk ${i < 3 ? 'top' : ''}">${i < 3 ? medal[i] : i + 1}</span><span class="nm">${esc(nameFn(k))}</span><b>${n}</b></li>`).join('')}${arr.length > 5 ? `<li class="rest">그 외 ${arr.length - 5}${unit} 개통</li>` : ''}</ol>`
       : '<p class="muted">아직 오늘 개통이 없습니다</p>';
 
     // 후속 업무 남은 일
