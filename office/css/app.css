@@ -6,7 +6,8 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{font-family:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased}
+body{font-family:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;text-size-adjust:100%;-webkit-text-size-adjust:100%}
+button,a,.mchip,.cal-d,summary{-webkit-tap-highlight-color:transparent}
 a{color:var(--blue);text-decoration:none}
 button,input,select,textarea{font:inherit;color:inherit}
 small{font-size:12px}
@@ -132,6 +133,10 @@ a.flow-step:hover{border-color:var(--blue)}
 .money{display:flex;align-items:center;gap:6px}.money em{font-style:normal;color:var(--muted)}
 .had{color:var(--muted)}
 .note-box{background:var(--blue-l);color:var(--blue);border-radius:9px;padding:10px;display:block;line-height:1.5}
+.lock-note{background:var(--amber-l);color:var(--amber);border-radius:9px;padding:10px 12px;font-weight:600;margin:0 0 12px;line-height:1.5}
+.ord-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;max-width:420px}
+.ord-row{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.ord-btns{display:flex;gap:6px}
 .sign{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .sign canvas{width:100%;height:150px;border:1px dashed #b8bec8;border-radius:9px;background:#fcfcfd;touch-action:none}
 
@@ -264,6 +269,25 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
   .todo-wrap{grid-template-columns:1fr}.cal{order:-1}
   .prow{grid-template-columns:1fr auto}.prow input[type=text]{grid-column:1/-1;grid-row:2}
   .wide-tbl .tbl td{white-space:normal}
+  /* iOS 입력칸 누를 때 화면 확대 막기(16px 이상) */
+  input:not([type=checkbox]):not([type=radio]),select,textarea,
+  .fld input:not([type=checkbox]),.fld select,.fld textarea,
+  .login-card input,.search input,.cmt-form input,.ip-in,
+  .filters select,.todo-filters select,.imp-map select{font-size:16px}
+  /* 손가락에 맞는 터치 영역 */
+  .nav a{padding:11px 12px}
+  .tabbar a{min-height:56px}
+  .btn{padding:10px 14px}.btn.sm{padding:8px 12px}
+  .icon-btn{padding:9px}
+  .tabs button,.imp-tabs button{padding:11px 15px}
+  .mchip{padding:8px 13px}
+  .status-btns .btn,.apv-btns .btn,.chk-btns .btn,.todo-btns .btn{min-height:40px}
+  /* 노치·홈바 안전영역(설치형 PWA) */
+  .top{padding-top:env(safe-area-inset-top);height:calc(56px + env(safe-area-inset-top))}
+  .side{padding-top:env(safe-area-inset-top)}
+  /* 로그인·가입 카드 화면 꽉 차게 */
+  .login{padding:16px}
+  .login-card{width:100%;max-width:400px;padding:24px 20px}
 }
 
 /* 날짜 달력 선택 */
