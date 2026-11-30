@@ -74,7 +74,7 @@ window.UI = (() => {
   // ── 화면 이동 ───────────────────────────────
   // 런칭 세트: 홈 + launch 표시된 메뉴만 노출(나머지는 숨김, config에서 launch:true 한 줄로 다시 켬)
   // adminLaunch 메뉴(관리 그룹)는 관리자에게만 보임 → 직원·점장에겐 숨긴 채 관리자가 셋업
-  const onLaunch = m => m && (m.id === 'home' || m.launch || (m.adminLaunch && DB.me && DB.me.role === 'admin'));
+  const onLaunch = m => m && (m.id === 'home' || m.launch || (m.adminLaunch && DB.me && (DB.me.role === 'admin' || DB.me.role === 'ceo')));
   const visibleMods = () => C.MODULES.filter(m => DB.canSee(m) && onLaunch(m));
   function route() {
     const [, id, sub] = (location.hash || '#/home').split('/');
@@ -99,6 +99,10 @@ window.UI = (() => {
     const me = DB.me, mods = visibleMods();
     const groups = [];
     mods.forEach(m => { let g = groups.find(x => x.name === m.group); if (!g) groups.push(g = { name: m.group, items: [] }); g.items.push(m); });
+    // 카테고리 순서: 관리자가 바꿔 저장한 순서(DB.menuOrder) 우선, 없으면 config 기본(GROUP_ORDER). '홈'(빈 이름)은 항상 맨 위
+    const order = (DB.menuOrder && DB.menuOrder.length ? DB.menuOrder : C.GROUP_ORDER) || [];
+    const gi = n => n === '' ? -1 : (order.indexOf(n) < 0 ? 900 + groups.findIndex(x => x.name === n) : order.indexOf(n));
+    groups.sort((a, b) => gi(a.name) - gi(b.name));
     const store = DB.storeOf(me.store_id) || {};
     const tabs = ['home', 'crm', 'todo', DB.canApprove() ? 'approvals' : 'notice'].map(id => C.MODULES.find(m => m.id === id)).filter(m => m && DB.canSee(m));
 
@@ -151,6 +155,9 @@ window.UI = (() => {
       if (DB.canApprove()) set('approvals', (await VIEWS._pending()).length);
       const read = await DB.myReads();
       for (const k of ['notice', 'policyboard']) set(k, (await DB.list(k)).filter(r => !read.has(r.id)).length);
+      // 비밀 제보함(앱 불편 신고·마음의 편지): 열람 권한자에게만 안 읽은 글 수 표시
+      for (const m of C.MODULES.filter(x => x.secret && DB.canSee(x) && DB.canReadSecret(x)))
+        set(m.id, (await DB.list(m.kind)).filter(r => !read.has(r.id)).length);
     } catch (e) { console.warn(e); }
   }
 
@@ -167,14 +174,39 @@ window.UI = (() => {
       e.preventDefault(); const f = e.target;
       f.querySelector('button').disabled = true;
       const r = await DB.login(f.id.value, f.pw.value);
-      if (r.ok) start(); else loginScreen(r.error || (r.notMember ? '사내망 직원 등록이 안 된 계정입니다. 관리자에게 등록을 요청하세요.' : '로그인하지 못했습니다'));
+      if (r.ok) start();
+      else if (r.notMember) signupScreen(r.email);
+      else loginScreen(r.error || '로그인하지 못했습니다');
+    };
+  }
+
+  // 로그인은 됐지만 사내망에 아직 등록이 안 된 직원 → 이름·매장만 고르면 '판매사'로 바로 사용
+  function signupScreen(email = '', msg = '') {
+    const opts = C.STORES.map(s => `<option value="${s.id}">${esc(s.region)} · ${esc(s.name)}</option>`).join('');
+    document.getElementById('app').innerHTML = `
+      <div class="login"><form class="login-card" id="signup-form">
+        <h2><b>더끌림</b> 사내망 가입</h2>
+        <p>처음이시네요. 이름과 근무 매장만 고르면 바로 쓸 수 있습니다.<br>권한(점장·팀장 등)은 관리자가 나중에 올려 드립니다.</p>
+        <label>이름<input name="name" autocomplete="name" required placeholder="실명을 입력하세요"></label>
+        <label>근무 매장<select name="store" required>${opts}</select></label>
+        <div class="err">${esc(msg)}</div>
+        <button class="btn primary big">판매사로 가입하고 시작</button>
+        <button type="button" class="btn ghost" id="signup-back">다른 아이디로 로그인</button>
+      </form></div>`;
+    $('#signup-back').onclick = () => DB.logout();
+    $('#signup-form').onsubmit = async e => {
+      e.preventDefault(); const f = e.target;
+      f.querySelector('button').disabled = true;
+      const r = await DB.selfRegister(f.name.value, f.store.value);
+      if (r.ok) start();
+      else signupScreen(email, r.error || '가입하지 못했습니다');
     };
   }
 
   async function start() {
     const r = await DB.init();
     if (r.needLogin) return loginScreen();
-    if (r.notMember) return loginScreen('사내망 직원 등록이 안 된 계정입니다. 관리자에게 등록을 요청하세요.');
+    if (r.notMember) return signupScreen(r.email);
     if (r.error) return loginScreen(r.error);
     shell(); route();
   }

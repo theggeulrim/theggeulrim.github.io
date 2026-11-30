@@ -9,25 +9,37 @@ window.CFG = (() => {
     enabled: true                    // 2026-11-30 서버 가동(theggeulrim.com/office/). 시험 모드로 되돌리려면 false
   };
 
-  // 권한 3단계
+  // 권한 6단계 (키는 그대로 두고 이름만 바뀔 수 있음. 데이터 범위는 store.js·SQL 에서 같은 규칙으로 막음)
+  //  대표·관리자 = 전 매장·전체 메뉴·관리 설정  /  이사 = 전 매장 열람·승인
+  //  팀장 = 내 지역 매장  /  점장 = 내 매장  /  판매사 = 내 건만
   const ROLES = {
-    admin:   { name: '관리자', desc: '전체 매장·전체 메뉴' },
-    manager: { name: '점장·팀장', desc: '내 지역 매장 열람·승인' },
-    staff:   { name: '판매사', desc: '내 건만 등록·열람' }
+    ceo:      { name: '대표',   desc: '전 매장·전체 메뉴·관리 설정' },
+    admin:    { name: '관리자', desc: '전 매장·전체 메뉴·관리 설정' },
+    director: { name: '이사',   desc: '전 매장 열람·승인' },
+    manager:  { name: '팀장',   desc: '내 지역 매장 열람·승인' },
+    store:    { name: '점장',   desc: '내 매장 열람·승인' },
+    staff:    { name: '판매사', desc: '내 건만 등록·열람' }
   };
+  // 메뉴 기본 노출 묶음 — 관리자가 '직원·권한 > 메뉴별 권한'에서 역할별로 켜고 끌 수 있음
+  const R_ALL   = ['ceo', 'admin', 'director', 'manager', 'store', 'staff']; // 전원
+  const R_MGR   = ['ceo', 'admin', 'director', 'manager', 'store'];          // 승인·관리급(판매사 제외)
+  const R_ADMIN = ['ceo', 'admin'];                                          // 대표·관리자만
 
-  // 매장 (11/07 조직 기준) — IP 허용 목록은 관리 > 매장·IP에서 입력
+  // 매장 (11/30 네이버 스마트플레이스 상호 기준) — IP 허용 목록은 관리 > 매장·IP에서 입력
   const STORES = [
-    ['s01','남부','신림역'],['s02','남부','봉천'],['s03','남부','낙성대입구역'],['s04','남부','사당'],
-    ['s05','남부','대림9번출구'],['s06','남부','대림11번출구'],['s07','남부','대림공원'],['s08','남부','남문시장'],
-    ['s09','남부','난곡'],['s10','남부','남현'],
-    ['s11','수원','범계1호'],['s12','수원','범계2호'],['s13','수원','호계사거리'],['s14','수원','수원TG'],
-    ['s15','수원','평촌학원가'],['s16','수원','안양일번가'],['s17','수원','관양시장'],['s18','수원','비산이마트'],['s19','수원','칠보마을'],
-    ['s20','ND','가산오거리'],['s21','ND','영등포구청'],['s22','ND','문래힐스테이트'],
-    ['s23','강서','강서구청'],['s24','강서','증미산'],
+    ['s01','남부','신림동_신림역점'],['s02','남부','행운동_봉천로사거리점'],['s03','남부','인헌동_낙성대입구역점'],['s04','남부','사당동_사당점'],
+    ['s05','남부','대림3동_대림역9번출구점'],['s06','남부','대림동_대림역11번출구점'],['s07','남부','대림동_대림공원사거리점'],['s08','남부','독산동_남문시장점'],
+    ['s09','남부','난곡동_난곡점'],['s10','남부','남현동_관악점'],
+    ['s11','수원','호계동_범계역점'],['s12','수원','범계동_범계점'],['s13','수원','호계동_호계사거리점'],['s14','수원','수원역_TG'],
+    ['s15','수원','호계동_평촌학원가점'],['s16','수원','안양동_안양신한은행점'],['s17','수원','관양1동_관양시장입구점'],['s18','수원','비산동_비산이마트점'],['s19','수원','금곡동_칠보마을점'],
+    ['s20','ND','가산동_디지털단지오거리점'],['s21','ND','당산동_영등포구청점'],['s22','ND','문래동_문래힐스테이트점'],
+    ['s23','강서','화곡동_강서구청점'],['s24','강서','염창동_증미산점'],
     ['s25','온라인','온라인팀']
   ].map(([id, region, name], i) => ({ id, region, name, ips: [], ord: i }));
   const REGIONS = ['남부','수원','ND','강서','온라인'];
+
+  // 카테고리(메뉴 그룹) 기본 순서 — '홈'은 항상 맨 위. 관리자가 '직원·권한 > 카테고리 순서'에서 바꾸면 그 순서로 보임
+  const GROUP_ORDER = ['소통','영업','재고','인사','정산','관리'];
 
   // 자주 쓰는 선택지
   const O = {
@@ -50,11 +62,11 @@ window.CFG = (() => {
   const F = (k, label, type = 'text', o = {}) => ({ k, label, type, ...o });
 
   const MODULES = [
-    { id: 'home', group: '', title: '홈', icon: 'home', view: 'home', roles: ['admin','manager','staff'] },
+    { id: 'home', group: '', title: '홈', icon: 'home', view: 'home', roles: R_ALL },
 
     // 영업
     { id: 'crm', group: '영업', title: '판매 입력', icon: 'book', view: 'records', kind: 'sale', mine: true, launch: true,
-      roles: ['admin','manager','staff'], write: ['admin','manager','staff'], scope: 'own',
+      roles: R_ALL, write: R_ALL, scope: 'own',
       desc: '내가 판 건만 보이고 입력합니다. 3개월(93일)·6개월(181일) 뒤 요금제 변경과 기타 약속은 날짜가 되면 할 일로 올라옵니다.',
       statuses: ['개통','개통취소'],
       fields: [
@@ -77,14 +89,14 @@ window.CFG = (() => {
       links: ['happycall'] },
 
     { id: 'sales', group: '영업', title: '전체 판매 현황', icon: 'list', view: 'salesAll', kind: 'sale', launch: true,
-      roles: ['admin','manager'],
-      desc: '전체 판매건을 한 화면에서 봅니다. 점장은 자기 지역, 관리자는 전 매장.' },
+      roles: R_MGR,
+      desc: '전체 판매건을 한 화면에서 봅니다. 점장은 내 매장, 팀장은 내 지역, 이사·관리자는 전 매장.' },
 
-    { id: 'todo', group: '영업', title: '오늘의 할 일', icon: 'calendar', view: 'todo', launch: true, roles: ['admin','manager','staff'],
+    { id: 'todo', group: '영업', title: '오늘의 할 일', icon: 'calendar', view: 'todo', launch: true, roles: R_ALL,
       desc: '요금제 변경(93일·181일)과 기타 약속 날짜를 달력으로. 전 직원이 보고 누구든 처리할 수 있습니다.' },
 
     { id: 'happycall', group: '영업', title: '해피콜', icon: 'phone', view: 'records', kind: 'happycall', launch: true,
-      roles: ['admin','manager','staff'], write: ['admin','manager','staff'], scope: 'own',
+      roles: R_ALL, write: R_ALL, scope: 'own',
       desc: '판매사가 고객 동의 후 직접 녹음한 고지 파일·가입증서를 올리고, 약속 내용이 시스템과 맞는지 확인.',
       statuses: ['확인 대기','일치','불일치'],
       fields: [
@@ -96,7 +108,7 @@ window.CFG = (() => {
       cols: ['ref_date','_sale','daenap','_owner','_store','status'], approver: true },
 
     { id: 'ob', group: '영업', title: 'OB방', icon: 'target', view: 'ob', kind: 'ob', launch: true,
-      roles: ['admin','manager','staff'], write: ['admin','manager','staff'], scope: 'own',
+      roles: R_ALL, write: R_ALL, scope: 'own',
       desc: '고객에게 거는 영업 전화(오비콜) 상담을 녹취와 함께 등록합니다. AI가 통화 조건에 맞는지 1차로 판정해 정상오비·비정상오비로 나눕니다. 전 직원 하루 5건(인정 기준) 이상이 목표이며, 실적을 만든 성공건은 따로 표시합니다.',
       statuses: ['분석 대기','정상오비','비정상오비'],
       fields: [
@@ -113,7 +125,7 @@ window.CFG = (() => {
       cols: ['ref_date','cust','phone','secs','success','_owner','status'] },
 
     { id: 'daenap', group: '영업', title: '대납 관리', icon: 'won', view: 'records', kind: 'daenap',
-      roles: ['admin','manager','staff'], write: ['admin','manager','staff'], scope: 'own',
+      roles: R_ALL, write: R_ALL, scope: 'own',
       desc: '대납(지원금) 지급 요청·승인·지급 완료를 건별로 관리. 승인은 업무요청과 연결.',
       statuses: ['승인 대기','승인','지급 완료','반려'],
       fields: [
@@ -123,7 +135,7 @@ window.CFG = (() => {
       cols: ['ref_date','_sale','amount','way','_owner','_store','status'], approver: true },
 
     { id: 'used', group: '영업', title: '중고폰 관리', icon: 'recycle', view: 'used', kind: 'used',
-      roles: ['admin','manager','staff'], write: ['admin','manager','staff'], scope: 'store',
+      roles: R_ALL, write: R_ALL, scope: 'store',
       desc: '판매 입력에 반납 기종을 적으면 자동으로 넘어옵니다. 담당 관리자가 주 1회 수거·미수거를 점검합니다.',
       statuses: ['미수거','수거','정산 완료','판매건 불일치'],
       fields: [
@@ -136,7 +148,7 @@ window.CFG = (() => {
 
     // 재고
     { id: 'stock', group: '재고', title: '재고 현황', icon: 'box', view: 'records', kind: 'stock',
-      roles: ['admin','manager','staff'], write: ['admin','manager'], scope: 'store',
+      roles: R_ALL, write: R_MGR, scope: 'store',
       desc: '매장별 단말 재고. 일련번호로 어느 매장에 있는지 바로 조회.',
       statuses: ['보유','판매','이동 중','반품'],
       fields: [
@@ -146,7 +158,7 @@ window.CFG = (() => {
       cols: ['model','color','cap','serial','ref_date','_store','status'] },
 
     { id: 'stockcheck', group: '재고', title: '재고 실사', icon: 'clipboard', view: 'records', kind: 'stockcheck',
-      roles: ['admin','manager','staff'], write: ['admin','manager','staff'], scope: 'store',
+      roles: R_ALL, write: R_ALL, scope: 'store',
       desc: '매장 재고를 사진·일련번호로 실사하고 관리자가 서명으로 확인.',
       statuses: ['서명 대기','확인 완료','차이 있음'],
       fields: [
@@ -156,10 +168,37 @@ window.CFG = (() => {
       ],
       cols: ['ref_date','count','_owner','_store','status'], approver: true },
 
-    // 결재
-    { id: 'request', group: '결재', title: '업무요청', icon: 'inbox', view: 'records', kind: 'request', launch: true,
-      roles: ['admin','manager','staff'], write: ['admin','manager','staff'], scope: 'own',
-      desc: '대납 승인·개통 취소처럼 승인이 필요한 일을 요청. 점장·관리자가 승인함에서 처리.',
+    // 인사
+    { id: 'attend', group: '인사', title: '출퇴근', icon: 'clock', view: 'attend', launch: true, roles: R_ALL },
+
+    { id: 'leave', group: '인사', title: '근무표', icon: 'calendar', view: 'schedule', kind: 'leave', launch: true,
+      roles: R_ALL, write: R_MGR, scope: 'store',
+      desc: '매장별 달력으로 그날 근무 인원과 휴무 인원을 봅니다. 휴무는 점장·팀장·관리자가 직원·날짜별로 직접 지정하고, 근무 인원은 매장 직원 중 그날 휴무가 아닌 사람으로 자동 계산됩니다.',
+      leaveCats: ['정기 휴무','연차','오전 반차','오후 반차','병가','기타'] },
+
+    // 소통 (맨 위 카테고리)
+    { id: 'notice', group: '소통', title: '공지사항', icon: 'megaphone', view: 'board', kind: 'notice', launch: true,
+      roles: R_ALL, write: R_MGR,
+      desc: '관리자가 올린 공지·정책을 누가 읽었는지 확인.' },
+
+    // 앱 불편 신고 — 전 직원이 올리고, 지정한 열람 권한자만 봄(제보함)
+    { id: 'appfeedback', group: '소통', title: '앱 불편 신고', icon: 'bell', view: 'board', kind: 'appfeedback', launch: true,
+      secret: true, roles: R_ALL, write: R_ALL, readRoles: R_ADMIN, writeLabel: '불편 신고하기',
+      desc: '앱을 쓰다 불편한 점이나 고쳤으면 하는 점을 자유롭게 보냅니다. 내가 보낸 글은 나와 열람 권한자에게만 보입니다. 열람 권한은 관리자가 지정합니다.' },
+
+    // 마음의 편지 — 전 직원이 올리고, 문구상 '대표님만 읽음'(실제 열람 권한은 관리자가 지정)
+    { id: 'heartletter', group: '소통', title: '마음의 편지', icon: 'chat', view: 'board', kind: 'heartletter', launch: true,
+      secret: true, roles: R_ALL, write: R_ALL, readRoles: R_ADMIN, writeLabel: '편지 쓰기', notice: '🔒 대표님만 읽습니다',
+      desc: '평소 회사에 하고 싶었던 이야기를 자유롭게 남기는 곳입니다. 대표님만 읽으니 안심하고 쓰셔도 됩니다.' },
+
+    { id: 'policyboard', group: '소통', title: '정책 게시판', icon: 'file', view: 'board', kind: 'policyboard',
+      roles: R_ALL, write: R_ADMIN,
+      desc: '정책서·단가 변경 안내를 올리는 곳. 읽음 확인 포함.' },
+
+    // 결재(소통으로 합침) — 업무요청·승인함
+    { id: 'request', group: '소통', title: '업무요청', icon: 'inbox', view: 'records', kind: 'request', launch: true,
+      roles: R_ALL, write: R_ALL, scope: 'own',
+      desc: '대납 승인·개통 취소처럼 승인이 필요한 일을 요청. 점장·팀장·관리자가 승인함에서 처리.',
       statuses: ['승인 대기','승인','반려'],
       fields: [
         F('cat','요청 종류','select',{opts:['대납 승인','개통 취소','단가 예외','재고 이동','기타'],req:1}),
@@ -168,33 +207,18 @@ window.CFG = (() => {
       ],
       cols: ['created','cat','title','amount','_owner','_store','status'], approver: true },
 
-    { id: 'approvals', group: '결재', title: '승인함', icon: 'check', view: 'approvals', launch: true, roles: ['admin','manager'] },
+    { id: 'approvals', group: '소통', title: '승인함', icon: 'check', view: 'approvals', launch: true, roles: R_MGR },
 
-    // 인사
-    { id: 'attend', group: '인사', title: '출퇴근', icon: 'clock', view: 'attend', launch: true, roles: ['admin','manager','staff'] },
-
-    { id: 'leave', group: '인사', title: '근무표', icon: 'calendar', view: 'schedule', kind: 'leave', launch: true,
-      roles: ['admin','manager','staff'], write: ['admin','manager'], scope: 'store',
-      desc: '매장별 달력으로 그날 근무 인원과 휴무 인원을 봅니다. 휴무는 점장·관리자가 직원·날짜별로 직접 지정하고, 근무 인원은 매장 직원 중 그날 휴무가 아닌 사람으로 자동 계산됩니다.',
-      leaveCats: ['정기 휴무','연차','오전 반차','오후 반차','병가','기타'] },
-
-    // 소통
-    { id: 'notice', group: '소통', title: '공지사항', icon: 'megaphone', view: 'board', kind: 'notice', launch: true,
-      roles: ['admin','manager','staff'], write: ['admin','manager'],
-      desc: '관리자가 올린 공지·정책을 누가 읽었는지 확인.' },
-    { id: 'policyboard', group: '소통', title: '정책 게시판', icon: 'file', view: 'board', kind: 'policyboard',
-      roles: ['admin','manager','staff'], write: ['admin'],
-      desc: '정책서·단가 변경 안내를 올리는 곳. 읽음 확인 포함.' },
-    { id: 'bot', group: '소통', title: '카톡 명령어', icon: 'chat', view: 'bot', roles: ['admin'] },
+    { id: 'bot', group: '소통', title: '카톡 명령어', icon: 'chat', view: 'bot', roles: R_ADMIN },
 
     // 정산
-    { id: 'pay', group: '정산', title: '수수료·급여', icon: 'wallet', view: 'pay', roles: ['admin','manager','staff'] },
+    { id: 'pay', group: '정산', title: '수수료·급여', icon: 'wallet', view: 'pay', roles: R_ALL },
 
-    // 관리 — adminLaunch:true → 런칭 때 직원·점장에겐 숨기고 관리자에게만 보임(셋업용)
-    { id: 'people', group: '관리', title: '직원·권한', icon: 'users', view: 'people', roles: ['admin'], adminLaunch: true },
-    { id: 'stores', group: '관리', title: '매장·IP 허용', icon: 'shop', view: 'stores', roles: ['admin'], adminLaunch: true },
-    { id: 'logs', group: '관리', title: '활동 기록', icon: 'list', view: 'logs', roles: ['admin','manager'], adminLaunch: true },
-    { id: 'import', group: '관리', title: '전산 자료 올리기', icon: 'upload', view: 'import', roles: ['admin'], adminLaunch: true },
+    // 관리 — adminLaunch:true → 런칭 때 직원·점장에겐 숨기고 대표·관리자에게만 보임(셋업용)
+    { id: 'people', group: '관리', title: '직원·권한', icon: 'users', view: 'people', roles: R_ADMIN, adminLaunch: true },
+    { id: 'stores', group: '관리', title: '매장·IP 허용', icon: 'shop', view: 'stores', roles: R_ADMIN, adminLaunch: true },
+    { id: 'logs', group: '관리', title: '활동 기록', icon: 'list', view: 'logs', roles: R_MGR, adminLaunch: true },
+    { id: 'import', group: '관리', title: '전산 자료 올리기', icon: 'upload', view: 'import', roles: R_ADMIN, adminLaunch: true },
   ];
 
   // 바로가기(이미 쓰고 있는 도구) — 비어 있으면 메뉴에 '바로가기'가 안 보임
@@ -206,5 +230,5 @@ window.CFG = (() => {
     { mod: 'happycall', done: ['일치','불일치'] },
   ];
 
-  return { SERVER, ROLES, STORES, REGIONS, MODULES, TOOLS, FOLLOW, ADDONS, PLANS, TODO_DAYS };
+  return { SERVER, ROLES, R_ALL, R_MGR, R_ADMIN, STORES, REGIONS, GROUP_ORDER, MODULES, TOOLS, FOLLOW, ADDONS, PLANS, TODO_DAYS };
 })();

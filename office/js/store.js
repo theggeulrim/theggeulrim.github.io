@@ -11,36 +11,54 @@ window.DB = (() => {
   let mode = 'demo';           // demo | server
   let sb = null;
   let me = null;               // { uid, name, role, store_id, region }
-  let cache = { stores: [], members: [], perms: {} };
+  let cache = { stores: [], members: [], perms: {}, menu: [] };
 
   // ── 공통: 권한 ─────────────────────────────
   const storeOf = id => cache.stores.find(s => s.id === id);
   const regionOf = sid => (storeOf(sid) || {}).region || '';
   const modOf = kindOrId => C.MODULES.find(m => m.kind === kindOrId || m.id === kindOrId);
 
+  // 권한 묶음 — 대표·관리자는 전체 통과, 이사는 전 매장 열람·승인
+  const FULL = ['ceo', 'admin'];               // 전체 통과(관리 설정 포함)
+  const SEE_ALL = ['ceo', 'admin', 'director']; // 전 매장 데이터 열람
+  const APPROVERS = ['ceo', 'admin', 'director', 'manager', 'store']; // 승인 가능
+
   // 메뉴 권한: 관리자가 '직원·권한'에서 바꾼 값이 있으면 그걸, 없으면 config 기본값
   function canSee(mod, role = me && me.role) {
     if (!role) return false;
-    if (role === 'admin') return true;
+    if (FULL.includes(role)) return true;
     const o = cache.perms[mod.id];
     return (o && o.roles ? o.roles : mod.roles).includes(role);
   }
   function canWrite(mod, role = me && me.role) {
-    if (role === 'admin') return true;
+    if (FULL.includes(role)) return true;
     const o = cache.perms[mod.id];
     return ((o && o.write) || mod.write || []).includes(role);
   }
-  function canApprove() { return me && (me.role === 'admin' || me.role === 'manager'); }
+  function canApprove() { return me && APPROVERS.includes(me.role); }
+  function seesAll() { return me && SEE_ALL.includes(me.role); } // 대표·관리자·이사 = 전 매장
+  function isFull() { return me && FULL.includes(me.role); }      // 대표·관리자 = 전체·관리 설정
+
+  // 비밀 제보함(앱 불편 신고·마음의 편지) 열람 권한 — 관리자가 '직원·권한'에서 지정, 기본은 대표·관리자(readRoles)
+  function canReadSecret(mod, role = me && me.role) {
+    if (!role) return false;
+    const o = cache.perms[mod.id];
+    return ((o && o.read) || mod.readRoles || []).includes(role);
+  }
 
   // 이 기록을 내가 볼 수 있나 (서버에선 RLS가 같은 규칙으로 막음)
   function visible(r) {
     if (!me) return false;
-    if (me.role === 'admin') return true;
     const m = modOf(r.kind);
-    if (m && m.view === 'board') return true;
-    if (me.role === 'manager') return regionOf(r.store_id) === me.region || r.owner === me.uid;
-    if (m && m.scope === 'store') return r.store_id === me.store_id;
-    return r.owner === me.uid;
+    // 비밀 제보함: 내가 보낸 글이거나, 열람 권한을 받은 사람만 (전 매장 열람·공개 규칙보다 먼저 막음)
+    if (m && m.secret) return r.owner === me.uid || canReadSecret(m);
+    if (SEE_ALL.includes(me.role)) return true;   // 대표·관리자·이사 = 전 매장
+    if (m && m.view === 'board') return true;      // 공지·정책 게시판은 전원 공개
+    if (r.owner === me.uid) return true;           // 내가 등록한 건
+    if (me.role === 'manager') return regionOf(r.store_id) === me.region; // 팀장 = 내 지역
+    if (me.role === 'store') return r.store_id === me.store_id;           // 점장 = 내 매장
+    if (m && m.scope === 'store') return r.store_id === me.store_id;      // 매장 공유 메뉴(재고 등)
+    return false;                                   // 판매사 = 내 건만
   }
 
   // ── 시험 모드 저장소 ─────────────────────────
@@ -56,8 +74,11 @@ window.DB = (() => {
   function seed() {
     const stores = C.STORES.map(s => ({ ...s }));
     const members = [
+      { uid: 'u-ceo', name: '대표(시험)', role: 'ceo', store_id: 's25', active: true },
       { uid: 'u-admin', name: '관리자(시험)', role: 'admin', store_id: 's25', active: true },
-      { uid: 'u-mgr', name: '남부 점장(시험)', role: 'manager', store_id: 's01', active: true },
+      { uid: 'u-dir', name: '이사(시험)', role: 'director', store_id: 's25', active: true },
+      { uid: 'u-mgr', name: '남부 팀장(시험)', role: 'manager', store_id: 's01', active: true },
+      { uid: 'u-store', name: '신림역점 점장(시험)', role: 'store', store_id: 's01', active: true },
       { uid: 'u-staff', name: '판매사(시험)', role: 'staff', store_id: 's01', active: true },
       { uid: 'u-staff3', name: '판매사3(시험)', role: 'staff', store_id: 's01', active: true },
       { uid: 'u-staff4', name: '판매사4(시험)', role: 'staff', store_id: 's01', active: true },
@@ -95,6 +116,8 @@ window.DB = (() => {
       rec('used', 'u-staff', 's01', '미수거', d(-1), { cust: '예시고객B', cat: '보상기변 반납', sale: s2.id, model: '아이폰16 프로', cond: '액정 잔기스', checks: [] }),
       rec('request', 'u-staff', 's01', '승인 대기', t, { cat: '대납 승인', sale: s1.id, title: '예시고객A 대납 15만원 승인 요청', body: '번호이동 경쟁사 대응', amount: 150000 }),
       rec('notice', 'u-admin', 's25', '게시', t, { title: '[예시] 근무표 안내', body: '휴무는 점장·관리자가 근무표에서 직원·날짜별로 직접 지정합니다. 각자 달력에서 매장 근무·휴무 인원을 확인할 수 있습니다.', pin: true }),
+      rec('appfeedback', 'u-staff', 's01', '접수', t, { title: '판매 입력 저장이 가끔 느려요', body: '첨부가 큰 날 저장 버튼을 누르면 몇 초 멈춥니다. 확인 부탁드립니다.' }),
+      rec('heartletter', 'u-staff2', 's11', '접수', d(-1), { title: '', body: '요즘 매장이 바쁜데 다들 고생이 많습니다. 늘 챙겨주셔서 감사합니다.' }),
       // 근무표 휴무 예시(점장이 지정 — 작성자는 점장, data.uid가 휴무 당사자)
       rec('leave', 'u-mgr', 's01', '휴무', t,    { uid: 'u-staff',  name: '판매사(시험)',  cat: '정기 휴무' }),
       rec('leave', 'u-mgr', 's01', '휴무', d(1), { uid: 'u-staff3', name: '판매사3(시험)', cat: '연차' }),
@@ -122,7 +145,7 @@ window.DB = (() => {
     }
     mode = 'demo';
     const d = demo.d;
-    cache.stores = d.stores; cache.members = d.members; cache.perms = d.perms || {};
+    cache.stores = d.stores; cache.members = d.members; cache.perms = d.perms || {}; cache.menu = d.menu || [];
     setMe(d.meUid);
     return { ok: true };
   }
@@ -136,13 +159,15 @@ window.DB = (() => {
     const r = await sb.rpc('ggr_me');
     if (r.error) return { error: r.error.message };
     if (!r.data || !r.data.role) return { notMember: true, email: r.data && r.data.email };
-    const [st, mb, pm] = await Promise.all([
+    const [st, mb, pm, mn] = await Promise.all([
       sb.from('ggr_stores').select('*').order('ord'),
       sb.from('ggr_members').select('*').order('name'),
-      sb.from('ggr_settings').select('data').eq('key', 'perms').maybeSingle()
+      sb.from('ggr_settings').select('data').eq('key', 'perms').maybeSingle(),
+      sb.from('ggr_settings').select('data').eq('key', 'menu').maybeSingle()
     ]);
     cache.stores = st.data || []; cache.members = (mb.data || []).map(x => ({ ...x, uid: x.user_id }));
     cache.perms = (pm.data && pm.data.data) || {};
+    cache.menu = (mn.data && mn.data.data) || [];
     me = { uid: r.data.uid, name: r.data.name, role: r.data.role, store_id: r.data.store_id, region: regionOf(r.data.store_id) };
     log('로그인', null, null, { device: device() });
     return { ok: true };
@@ -336,6 +361,22 @@ window.DB = (() => {
     }
     await log('직원 정보 변경', null, null, { name: m.name, role: m.role });
   }
+  // 직원 자가 가입: 로그인은 됐지만 사내망 미등록인 사람이 이름·매장을 골라 '판매사'로 바로 등록
+  async function selfRegister(name, storeId) {
+    name = (name || '').trim();
+    if (!name) return { error: '이름을 입력해 주세요' };
+    if (!storeId || !C.STORES.find(s => s.id === storeId)) return { error: '매장을 골라 주세요' };
+    if (mode === 'server') {
+      const r = await sb.rpc('ggr_self_register', { p_name: name, p_store: storeId });
+      if (r.error) return { error: r.error.message };
+      return loadMe();
+    }
+    // 시험 모드: 데모 계정으로 바로 추가해 흐름만 확인
+    const u = uid();
+    cache.members.push({ uid: u, name, role: 'staff', store_id: storeId, active: true });
+    demo.d.meUid = u; demo.flush(); setMe(u);
+    return { ok: true };
+  }
   async function saveStore(s) {
     if (mode === 'server') { const x = await sb.from('ggr_stores').upsert(s); if (x.error) err(x.error); }
     else { const i = cache.stores.findIndex(x => x.id === s.id); if (i >= 0) cache.stores[i] = s; else cache.stores.push(s); demo.flush(); }
@@ -346,6 +387,13 @@ window.DB = (() => {
     if (mode === 'server') { const x = await sb.from('ggr_settings').upsert({ key: 'perms', data: p }); if (x.error) err(x.error); }
     else { demo.d.perms = p; demo.flush(); }
     await log('메뉴 권한 변경');
+  }
+  // 카테고리(메뉴 그룹) 순서 — 관리자가 '직원·권한 > 카테고리 순서'에서 바꾼 배열을 저장
+  async function saveMenuOrder(arr) {
+    cache.menu = arr;
+    if (mode === 'server') { const x = await sb.from('ggr_settings').upsert({ key: 'menu', data: arr }); if (x.error) err(x.error); }
+    else { demo.d.menu = arr; demo.flush(); }
+    await log('카테고리 순서 변경', null, null, { order: arr });
   }
 
   // 시험 모드 전용
@@ -447,11 +495,11 @@ window.DB = (() => {
 
   return {
     init, login, logout, list, listMany, get, save, flush, remove, setStatus, usedCheck, comments, addComment,
-    reads, myReads, markRead, log, logs, checkIn, myIp, upload, fileUrl, saveMember, saveStore, savePerms,
-    switchUser, clearSamples, resetDemo, summary, today, device, todos, todosOf, todoDone, addDays, perf,
-    canSee, canWrite, canApprove, modOf, storeOf, regionOf,
+    reads, myReads, markRead, log, logs, checkIn, myIp, upload, fileUrl, saveMember, saveStore, savePerms, saveMenuOrder,
+    selfRegister, switchUser, clearSamples, resetDemo, summary, today, device, todos, todosOf, todoDone, addDays, perf,
+    canSee, canWrite, canApprove, canReadSecret, seesAll, isFull, modOf, storeOf, regionOf,
     get mode() { return mode; }, get me() { return me; },
-    get stores() { return cache.stores; }, get members() { return cache.members; }, get perms() { return cache.perms; },
+    get stores() { return cache.stores; }, get members() { return cache.members; }, get perms() { return cache.perms; }, get menuOrder() { return cache.menu; },
     memberName: u => (cache.members.find(m => m.uid === u) || {}).name || '알 수 없음',
   };
 })();
