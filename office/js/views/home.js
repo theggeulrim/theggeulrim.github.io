@@ -9,8 +9,21 @@
     const all = await DB.listMany([...new Set(kinds)]);
     const sales = all.sale.filter(r => r.ref_date && r.ref_date.slice(0, 7) === ym);
     const ok = sales.filter(r => r.status === '개통'), cancel = sales.filter(r => r.status === '개통취소');
-    const todayN = ok.filter(r => r.ref_date === t).length;
+    const todayOk = ok.filter(r => r.ref_date === t);
+    const todayN = todayOk.length;
     const byType = {}; ok.forEach(r => { const k = r.data.type || '기타'; byType[k] = (byType[k] || 0) + 1; });
+
+    // 오늘 집계 — 유형별 / 매장별 / 판매사별 (건수만, 개인정보 아님)
+    const tType = {}; todayOk.forEach(r => { const k = r.data.type || '기타'; tType[k] = (tType[k] || 0) + 1; });
+    const tStore = {}, tSeller = {};
+    todayOk.forEach(r => { tStore[r.store_id] = (tStore[r.store_id] || 0) + 1; tSeller[r.owner] = (tSeller[r.owner] || 0) + 1; });
+    const tStoreRank = Object.entries(tStore).sort((a, b) => b[1] - a[1]);
+    const tSellerRank = Object.entries(tSeller).sort((a, b) => b[1] - a[1]);
+    const todayTypeStr = Object.entries(tType).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(' · ');
+    // 상위 5위만, 매장이 많아도 조잡하지 않게 나머지는 한 줄로 접음
+    const rankList = (arr, nameFn, unit) => arr.length
+      ? `<ol class="trank">${arr.slice(0, 5).map(([k, n], i) => `<li><span class="rk">${i + 1}</span><span class="nm">${esc(nameFn(k))}</span><b>${n}</b></li>`).join('')}${arr.length > 5 ? `<li class="rest">그 외 ${arr.length - 5}${unit} 개통</li>` : ''}</ol>`
+      : '<p class="muted">아직 오늘 개통이 없습니다</p>';
 
     // 후속 업무 남은 일
     const follow = C.FOLLOW.map(f => {
@@ -70,6 +83,17 @@
           <div class="big">${ok.length}<em>건 개통</em></div>
           <p>${Object.entries(byType).map(([k, n]) => `${esc(k)} ${n}`).join(' · ') || '유형별 집계 없음'}</p>
           <p class="muted">개통취소 ${cancel.length}건</p>
+        </div>
+      </div>
+
+      <div class="today">
+        <div class="today-top">
+          <h3>오늘 실적 <span class="td-date">${t.slice(5).replace('-', '/')} 기준</span></h3>
+          <div class="td-sum"><b>${todayN}</b><em>건 개통</em>${todayTypeStr ? `<span class="muted">${esc(todayTypeStr)}</span>` : ''}</div>
+        </div>
+        <div class="today-grid">
+          <div class="tcard"><h4>매장 랭킹</h4>${rankList(tStoreRank, s => (DB.storeOf(s) || {}).name || s, '곳')}</div>
+          <div class="tcard"><h4>판매사 랭킹</h4>${rankList(tSellerRank, u => DB.memberName(u), '명')}</div>
         </div>
       </div>
 
