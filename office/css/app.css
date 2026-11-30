@@ -108,6 +108,25 @@ a.flow-step:hover{border-color:var(--blue)}
 .bar-row{display:grid;grid-template-columns:90px 1fr 30px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
 .bar{background:var(--gray-l);height:8px;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
 .ipnow{font-size:15px}
+/* 홈 오늘 실적·랭킹 */
+.today{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.today-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.today-top h3{font-size:14px;margin:0}
+.td-date{color:var(--muted);font-weight:500;font-size:12px;margin-left:4px}
+.td-sum b{font-size:26px;font-weight:700;color:var(--blue)}
+.td-sum em{font-style:normal;color:var(--sub);font-size:13px;margin:0 10px 0 3px}
+.td-sum .muted{font-size:12px}
+.today-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tcard{background:var(--bg);border-radius:10px;padding:12px 14px}
+.tcard h4{font-size:12px;margin:0 0 6px;color:var(--sub);font-weight:600}
+ol.trank{list-style:none;margin:0;padding:0}
+ol.trank li{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;border-bottom:1px solid var(--line)}
+ol.trank li:last-child{border-bottom:0}
+ol.trank .rk{color:var(--blue);font-weight:700;width:16px;text-align:center}
+ol.trank .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ol.trank li b{font-weight:700}
+ol.trank .rest{color:var(--muted);font-size:12px;justify-content:center}
+@media(max-width:640px){.today-grid{grid-template-columns:1fr}}
 
 /* 서랍 */
 #drawer{position:fixed;inset:0;z-index:50}
