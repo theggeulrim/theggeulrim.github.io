@@ -48,8 +48,9 @@
       case 'section': return `<h4 class="fld wide sec">${esc(f.label)}</h4>`;
       case 'multi': {
         const cur = Array.isArray(val) ? val : [], opts = [...new Set([...(f.opts || []), ...cur])];
+        const pt = o => f.pts && f.pts[o] != null ? `<em class="mpt">+${f.pts[o]}p</em>` : '';
         return `<div class="fld wide"><span>${esc(f.label)}</span><div class="multi" data-multi="${f.k}">
-          ${opts.map(o => `<label class="mchip"><input type="checkbox" value="${esc(o)}" ${cur.includes(o) ? 'checked' : ''}><b>${esc(o)}</b></label>`).join('')}
+          ${opts.map(o => `<label class="mchip"><input type="checkbox" value="${esc(o)}" ${cur.includes(o) ? 'checked' : ''}><b>${esc(o)}</b>${pt(o)}</label>`).join('')}
           <span class="madd"><input type="text" placeholder="목록에 없으면 직접 입력"><button type="button" class="btn sm" data-madd>추가</button></span></div></div>`;
       }
       case 'plan': inp = `<input type="text" name="${f.k}" value="${esc(val)}" list="dl-plans" placeholder="요금제 이름"${req}>${f.after ? `<small class="due" data-after="${f.after}"></small>` : ''}`; break;
@@ -92,6 +93,7 @@
         <div class="grid">${mod.fields.map(f => fieldHtml(f, val(f), saleList)).join('')}</div>
         ${mod.fields.some(f => f.type === 'plan') ? `<datalist id="dl-plans">${planList(await sales()).map(p => `<option value="${esc(p)}">`).join('')}</datalist>` : ''}
         ${rec && canChange(mod, rec) ? `<label class="fld"><span>상태</span><select name="_status">${mod.statuses.map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : ''}
+        ${mod.id === 'crm' ? `<div class="pt-bar" id="pt-bar"></div>` : ''}
         <div class="row-btns sticky"><button type="button" class="btn" data-close2>취소</button><button class="btn primary">${rec ? '저장' : '등록'}</button></div>
       </form>`, { wide: true });
     bindSign(box);
@@ -102,8 +104,18 @@
       const inp = b.previousElementSibling, v = inp.value.trim(); if (!v) return;
       const w = b.closest('.multi'), ex = $$('input[type=checkbox]', w).find(c => c.value === v);
       if (ex) ex.checked = true; else b.parentElement.insertAdjacentHTML('beforebegin', `<label class="mchip"><input type="checkbox" value="${esc(v)}" checked><b>${esc(v)}</b></label>`);
-      inp.value = '';
+      inp.value = ''; recalcPts();
     });
+    // 적립 포인트 실시간 합계(판매 입력 화면)
+    const ptBar = $('#pt-bar', box);
+    const recalcPts = () => {
+      if (!ptBar) return;
+      let p = 0;
+      $$('.multi input[type=checkbox]:checked', box).forEach(c => { p += (C.POINTS && C.POINTS[c.value]) || 0; });
+      p = Math.round(p * 10) / 10;
+      ptBar.innerHTML = `${icon('medal', 16)} 이 판매건 적립 포인트 <b>${p}</b> 포인트`;
+    };
+    if (ptBar) { box.addEventListener('change', e => { if (e.target.matches('.multi input[type=checkbox]')) recalcPts(); }); recalcPts(); }
     // 기타 약속 줄 추가·삭제
     const bindPrm = () => $$('[data-prm-del]', box).forEach(b => b.onclick = () => b.parentElement.remove());
     $$('[data-pq]', box).forEach(b => b.onclick = () => {
@@ -144,6 +156,8 @@
             data[f.k] = rows; data.done = nd;
           }
         }
+        // 대납 = 유통망지원금 + 기타대납 (기존 집계가 쓰는 daenap 합계를 같이 저장)
+        if (mod.id === 'crm') data.daenap = (Number(data.daenap_official) || 0) + (Number(data.daenap_etc) || 0);
         // 판매건을 연결하면 고객명을 같이 저장(목록·요약 표시용)
         if (data.sale && !data.cust) { const s = saleList.find(x => x.id === data.sale); if (s) data.cust = s.data.cust || ''; }
         const next = { ...r, data, ref_date: fm.elements.ref_date ? fm.elements.ref_date.value : r.ref_date };
@@ -212,7 +226,7 @@
     if (!r) { toast('볼 수 없거나 지워진 기록입니다', 'bad'); return; }
     DB.log('열람', mod.kind, id);
     const mine = r.owner === DB.me.uid;
-    const canEdit = mine || DB.me.role === 'admin' || (DB.me.role === 'manager');
+    const canEdit = mine || DB.canApprove();
     const rows = [];
     for (const f of mod.fields) {
       if (f.type === 'note') continue;
@@ -237,12 +251,13 @@
       <div class="detail-head">${badge(r.status)} <b>${esc(DB.summary(r))}</b>
         <small>${esc(DB.memberName(r.owner))} · ${esc((DB.storeOf(r.store_id) || {}).name || '')} · 등록 ${dt(r.created_at)}</small></div>
       ${statusBtns}
+      ${mod.id === 'crm' ? `<div class="pt-bar">${icon('medal', 16)} 이 판매건 적립 포인트 <b>${DB.salePoints(r)}</b> 포인트</div>` : ''}
       <dl class="kvs">${rows.join('')}</dl>
       ${follow}
       <section class="hist"><h4>처리 이력</h4>${(r.history || []).map(h => `<div>${dt(h.at)} · ${esc(DB.memberName(h.by))} · ${esc(h.act)}${h.status ? ' → ' + esc(h.status) : ''}${h.comment ? ` <span class="muted">"${esc(h.comment)}"</span>` : ''}</div>`).join('')}</section>
       <section class="comments"><h4>댓글</h4><div id="cmt-list"></div>
         <form id="cmt-form" class="cmt-form"><input name="b" placeholder="댓글 남기기" autocomplete="off"><button class="btn primary sm">남기기</button></form></section>
-      <div class="row-btns">${canEdit ? `<button class="btn" data-edit>수정</button>` : ''}${(mine || DB.me.role === 'admin') ? `<button class="btn danger" data-del>삭제</button>` : ''}</div>
+      <div class="row-btns">${canEdit ? `<button class="btn" data-edit>수정</button>` : ''}${(mine || DB.isFull()) ? `<button class="btn danger" data-del>삭제</button>` : ''}</div>
     `, { wide: true });
 
     const loadC = async () => {
@@ -320,7 +335,7 @@
         <label class="search">${icon('search', 16)}<input id="f-q" placeholder="고객명·모델·내용 검색" value="${esc(st.q)}"></label>
         <span id="f-date"></span>
         <select id="f-status"><option value="">상태 전체</option>${mod.statuses.map(s => `<option ${s === st.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
-        ${showStore ? `<select id="f-store"><option value="">매장 전체</option>${DB.stores.filter(s => DB.me.role === 'admin' || s.region === DB.me.region).map(s => `<option value="${s.id}" ${s.id === st.store ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
+        ${showStore ? `<select id="f-store"><option value="">매장 전체</option>${DB.stores.filter(s => DB.seesAll() || s.region === DB.me.region).map(s => `<option value="${s.id}" ${s.id === st.store ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}
         ${fileFilter ? `<select id="f-file"><option value="">첨부 전체</option><option value="y" ${st.file === 'y' ? 'selected' : ''}>첨부 있음</option><option value="n" ${st.file === 'n' ? 'selected' : ''}>첨부 없음</option></select>` : ''}
         ${mod.links ? `<label class="chk"><input type="checkbox" id="f-follow" ${st.follow ? 'checked' : ''}> 후속 업무 남은 건만</label>` : ''}
       </div>
