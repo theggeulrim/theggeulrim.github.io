@@ -83,11 +83,13 @@ code{background:var(--gray-l);padding:2px 6px;border-radius:6px}
 /* 카드·홈 */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px}
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
-.cards .card{margin:0}
+.cards .card{margin:0;transition:box-shadow .15s,border-color .15s}
+.cards .card:hover{box-shadow:0 2px 10px rgba(22,25,31,.07)}
 .card h3{font-size:14px;margin:0 0 10px;display:flex;align-items:center;gap:6px}
+.card h3 .num{margin-left:auto;background:var(--blue-l);color:var(--blue);font-weight:800;border-radius:9px;padding:1px 9px;font-size:13px}
 .card .num{color:var(--blue)}
 .card p{line-height:1.6;margin:6px 0}
-.big{font-size:30px;font-weight:700;margin:6px 0}.big em{font-size:13px;font-style:normal;color:var(--muted);margin-left:4px;font-weight:500}
+.big{font-size:30px;font-weight:800;margin:6px 0;color:var(--blue)}.big em{font-size:13px;font-style:normal;color:var(--muted);margin-left:4px;font-weight:500}
 .line{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);color:var(--ink)}
 .line span:not(.badge){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .line small{color:var(--muted)}
@@ -96,9 +98,9 @@ code{background:var(--gray-l);padding:2px 6px;border-radius:6px}
 .att-chip{font-size:13px;background:var(--gray-l);color:var(--sub);border-radius:16px;padding:4px 10px}
 .att-chip.on{background:var(--green-l);color:var(--green)}
 .flow{display:grid;grid-template-columns:1fr 24px 1.2fr 24px 1fr;gap:6px;margin-bottom:14px;align-items:stretch}
-.flow-step{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;color:var(--ink);display:flex;flex-direction:column}
-a.flow-step:hover{border-color:var(--blue)}
-.flow-step small{color:var(--blue);font-weight:700}
+.flow-step{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;color:var(--ink);display:flex;flex-direction:column;transition:box-shadow .15s,border-color .15s}
+a.flow-step:hover{border-color:var(--blue);box-shadow:0 2px 10px rgba(43,110,242,.12)}
+.flow-step small{display:inline-block;color:var(--blue);font-weight:700;background:var(--blue-l);border-radius:7px;padding:2px 8px;font-size:11px}
 .flow-step h3{font-size:15px;margin:4px 0 6px;display:flex;align-items:center;gap:6px}
 .flow-step p{margin:2px 0;color:var(--sub)}
 .flow-step .btn{margin-top:auto;align-self:flex-start}
@@ -109,23 +111,29 @@ a.flow-step:hover{border-color:var(--blue)}
 .bar{background:var(--gray-l);height:8px;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
 .ipnow{font-size:15px}
 /* 홈 오늘 실적·랭킹 */
-.today{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
-.today-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.today-top h3{font-size:14px;margin:0}
-.td-date{color:var(--muted);font-weight:500;font-size:12px;margin-left:4px}
-.td-sum b{font-size:26px;font-weight:700;color:var(--blue)}
+.today{background:linear-gradient(135deg,#eaf1ff 0%,#f4f8ff 55%,#eef4ff 100%);border:1px solid #d7e4ff;border-radius:var(--r);padding:18px;margin-bottom:14px}
+.today-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.today-top h3{font-size:15px;margin:0;display:flex;align-items:center;gap:6px}
+.today-top h3::before{content:"";width:4px;height:16px;border-radius:3px;background:var(--blue)}
+.td-date{color:var(--sub);font-weight:500;font-size:12px;margin-left:4px}
+.td-sum{display:flex;align-items:baseline;gap:2px;background:#fff;border-radius:12px;padding:7px 14px;box-shadow:0 1px 4px rgba(43,110,242,.12)}
+.td-sum b{font-size:30px;font-weight:800;color:var(--blue);line-height:1}
 .td-sum em{font-style:normal;color:var(--sub);font-size:13px;margin:0 10px 0 3px}
-.td-sum .muted{font-size:12px}
+.td-sum .muted{font-size:12px;color:var(--muted)}
 .today-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.tcard{background:var(--bg);border-radius:10px;padding:12px 14px}
-.tcard h4{font-size:12px;margin:0 0 6px;color:var(--sub);font-weight:600}
+.tcard{background:#fff;border-radius:12px;padding:13px 15px;box-shadow:0 1px 5px rgba(22,25,31,.05)}
+.tcard h4{font-size:12px;margin:0 0 8px;color:var(--sub);font-weight:700;display:flex;align-items:center;gap:5px}
 ol.trank{list-style:none;margin:0;padding:0}
-ol.trank li{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;border-bottom:1px solid var(--line)}
+ol.trank li{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--line)}
 ol.trank li:last-child{border-bottom:0}
-ol.trank .rk{color:var(--blue);font-weight:700;width:16px;text-align:center}
-ol.trank .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-ol.trank li b{font-weight:700}
+ol.trank .rk{color:var(--sub);font-weight:700;width:20px;text-align:center;font-size:13px;flex:none}
+ol.trank .rk.top{font-size:16px}
+ol.trank .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+ol.trank li b{font-weight:800;color:var(--blue)}
+ol.trank li b::after{content:"건";font-size:11px;font-weight:600;color:var(--muted);margin-left:1px}
 ol.trank .rest{color:var(--muted);font-size:12px;justify-content:center}
+ol.trank .rest b::after{content:""}
+.tcard .muted{font-size:12.5px;padding:8px 0 2px}
 @media(max-width:640px){.today-grid{grid-template-columns:1fr}}
 
 /* 서랍 */
@@ -359,18 +367,19 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
 .sched-store{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:13px}
 .sched-store select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .sched-info{color:var(--sub);margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.cal{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.cal-head{display:grid;grid-template-columns:repeat(7,1fr);background:var(--bg);border-bottom:1px solid var(--line)}
-.cal-head>div{padding:8px 6px;text-align:center;font-size:12px;font-weight:600;color:var(--sub)}
-.cal-head .sun{color:var(--red)}.cal-head .sat{color:var(--blue)}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+/* 근무표 달력 전용 — 오늘의 할 일 달력(.cal-head/.cal-grid 236~)과 클래스명이 겹쳐서 .sched-cal로 격리 */
+.sched-cal{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.sched-cal .cal-head{display:grid;grid-template-columns:repeat(7,1fr);background:var(--bg);border-bottom:1px solid var(--line)}
+.sched-cal .cal-head>div{padding:8px 6px;text-align:center;font-size:12px;font-weight:600;color:var(--sub)}
+.sched-cal .cal-head .sun{color:var(--red)}.sched-cal .cal-head .sat{color:var(--blue)}
+.sched-cal .cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
 .cal-cell{min-height:92px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:4px}
 .cal-cell:nth-child(7n){border-right:0}
 .cal-cell.empty{background:#fafbfc}
 .cal-cell.edit{cursor:pointer}
 .cal-cell.edit:hover{background:var(--blue-l)}
 .cal-cell.today{box-shadow:inset 0 0 0 2px var(--blue)}
-.cal-d{font-weight:600;font-size:13px}
+.sched-cal .cal-d{font-weight:600;font-size:13px}
 .cal-cell.sun .cal-d{color:var(--red)}.cal-cell.sat .cal-d{color:var(--blue)}
 .cal-sum{display:flex;flex-wrap:wrap;gap:4px;font-size:11px}
 .cal-sum b{font-weight:600}
