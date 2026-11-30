@@ -48,10 +48,15 @@
       case 'section': return `<h4 class="fld wide sec">${esc(f.label)}</h4>`;
       case 'multi': {
         const cur = Array.isArray(val) ? val : [], opts = [...new Set([...(f.opts || []), ...cur])];
-        const pt = o => f.pts && f.pts[o] != null ? `<em class="mpt">+${f.pts[o]}p</em>` : '';
-        return `<div class="fld wide"><span>${esc(f.label)}</span><div class="multi" data-multi="${f.k}">
-          ${opts.map(o => `<label class="mchip"><input type="checkbox" value="${esc(o)}" ${cur.includes(o) ? 'checked' : ''}><b>${esc(o)}</b>${pt(o)}</label>`).join('')}
-          <span class="madd"><input type="text" placeholder="목록에 없으면 직접 입력"><button type="button" class="btn sm" data-madd>추가</button></span></div></div>`;
+        const ptv = o => f.pts && f.pts[o] != null ? f.pts[o] : '';
+        const pt = o => ptv(o) !== '' ? `<em class="mpt">+${ptv(o)}p</em>` : '';
+        return `<div class="fld wide"><span>${esc(f.label)}</span><div class="multi msch" data-multi="${f.k}">
+          <div class="msel" data-msel></div>
+          <div class="msch-in"><input type="text" class="msearch" placeholder="검색해서 선택 · 탭하면 목록이 열려요"><button type="button" class="btn sm" data-madd hidden>직접 추가</button></div>
+          <div class="mlist" data-mlist hidden>
+            ${opts.map(o => `<label class="mrow"><input type="checkbox" value="${esc(o)}" ${cur.includes(o) ? 'checked' : ''} data-pt="${ptv(o)}"><b>${esc(o)}</b>${pt(o)}</label>`).join('')}
+            <div class="mnone" data-mnone hidden>목록에 없음 · ‘직접 추가’를 누르세요</div>
+          </div></div></div>`;
       }
       case 'plan': inp = `<input type="text" name="${f.k}" value="${esc(val)}" list="dl-plans" placeholder="요금제 이름"${req}>${f.after ? `<small class="due" data-after="${f.after}"></small>` : ''}`; break;
       case 'promises': {
@@ -99,13 +104,6 @@
     bindSign(box);
     $$('[data-money]', box).forEach(i => i.addEventListener('input', () => { const n = i.value.replace(/[^\d-]/g, ''); i.value = n ? Number(n).toLocaleString('ko-KR') : ''; }));
     $('[data-close2]', box).onclick = closeDrawer;
-    // 부가서비스 직접 추가
-    $$('[data-madd]', box).forEach(b => b.onclick = () => {
-      const inp = b.previousElementSibling, v = inp.value.trim(); if (!v) return;
-      const w = b.closest('.multi'), ex = $$('input[type=checkbox]', w).find(c => c.value === v);
-      if (ex) ex.checked = true; else b.parentElement.insertAdjacentHTML('beforebegin', `<label class="mchip"><input type="checkbox" value="${esc(v)}" checked><b>${esc(v)}</b></label>`);
-      inp.value = ''; recalcPts();
-    });
     // 적립 포인트 실시간 합계(판매 입력 화면)
     const ptBar = $('#pt-bar', box);
     const recalcPts = () => {
@@ -115,7 +113,46 @@
       p = Math.round(p * 10) / 10;
       ptBar.innerHTML = `${icon('medal', 16)} 이 판매건 적립 포인트 <b>${p}</b> 포인트`;
     };
-    if (ptBar) { box.addEventListener('change', e => { if (e.target.matches('.multi input[type=checkbox]')) recalcPts(); }); recalcPts(); }
+    // 검색형 다중선택: 고른 것만 칩으로, 나머지는 검색해서 펼침
+    $$('.multi.msch', box).forEach(mw => {
+      const sel = $('[data-msel]', mw), list = $('[data-mlist]', mw), search = $('.msearch', mw), addBtn = $('[data-madd]', mw), none = $('[data-mnone]', mw);
+      const rows = () => $$('.mrow', list);
+      const renderSel = () => {
+        const chosen = rows().map(r => $('input', r)).filter(c => c.checked);
+        sel.innerHTML = chosen.length
+          ? chosen.map(c => { const p = c.dataset.pt; return `<span class="mtag">${esc(c.value)}${p !== '' && p != null ? `<em>+${p}p</em>` : ''}<button type="button" data-untag="${esc(c.value)}">×</button></span>`; }).join('')
+          : '<span class="msel-none">아직 선택 안 함 · 아래에서 검색해 고르세요</span>';
+        $$('[data-untag]', sel).forEach(b => b.onclick = () => {
+          const c = rows().map(r => $('input', r)).find(x => x.value === b.dataset.untag);
+          if (c) { c.checked = false; renderSel(); recalcPts(); }
+        });
+      };
+      const filter = () => {
+        const q = search.value.trim().toLowerCase();
+        let shown = 0, exact = false;
+        rows().forEach(r => {
+          const t = $('b', r).textContent.toLowerCase(), hit = !q || t.includes(q);
+          r.hidden = !hit; if (hit) shown++;
+          if (t === q) exact = true;
+        });
+        none.hidden = !(q && shown === 0);
+        addBtn.hidden = !(q && !exact);
+      };
+      search.addEventListener('focus', () => { list.hidden = false; filter(); });
+      search.addEventListener('input', () => { list.hidden = false; filter(); });
+      search.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!addBtn.hidden) addBtn.click(); } });
+      list.addEventListener('change', e => { if (e.target.matches('input[type=checkbox]')) { renderSel(); recalcPts(); } });
+      addBtn.onclick = () => {
+        const v = search.value.trim(); if (!v) return;
+        const c = rows().map(r => $('input', r)).find(x => x.value === v);
+        if (c) c.checked = true;
+        else none.insertAdjacentHTML('beforebegin', `<label class="mrow"><input type="checkbox" value="${esc(v)}" checked data-pt=""><b>${esc(v)}</b></label>`);
+        search.value = ''; filter(); renderSel(); recalcPts();
+      };
+      box.addEventListener('mousedown', e => { if (!mw.contains(e.target)) list.hidden = true; });
+      renderSel();
+    });
+    if (ptBar) recalcPts();
     // 기타 약속 줄 추가·삭제
     const bindPrm = () => $$('[data-prm-del]', box).forEach(b => b.onclick = () => b.parentElement.remove());
     $$('[data-pq]', box).forEach(b => b.onclick = () => {
