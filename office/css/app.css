@@ -227,6 +227,22 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
 .mchip b{font-weight:500}.mchip:has(input:checked){background:var(--blue-l);border-color:var(--blue);color:var(--blue)}
 .mchip .mpt{font-style:normal;font-size:11px;font-weight:700;color:#b26a00;background:#fff4de;border-radius:10px;padding:1px 6px}
 .mchip:has(input:checked) .mpt{color:#8a4b00;background:#ffe7bd}
+/* 검색형 다중선택 */
+.multi.msch{display:block;position:relative;width:100%}
+.msel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+.msel-none{font-size:13px;color:var(--muted)}
+.mtag{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--blue);border-radius:16px;padding:4px 6px 4px 11px;background:var(--blue-l);color:var(--blue);font-size:13px}
+.mtag em{font-style:normal;font-size:11px;font-weight:700;color:#8a4b00;background:#ffe7bd;border-radius:10px;padding:1px 6px}
+.mtag button{border:0;background:#fff;color:var(--blue);width:18px;height:18px;border-radius:50%;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center}
+.msch-in{display:flex;gap:6px}.msch-in .msearch{flex:1}
+.mlist{margin-top:6px;border:1px solid var(--line);border-radius:12px;background:#fff;max-height:240px;overflow:auto;padding:4px}
+.mrow{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.mrow:hover{background:var(--bg)}
+.mrow b{font-weight:500;flex:1}
+.mrow:has(input:checked){background:var(--blue-l);color:var(--blue)}
+.mrow .mpt{font-style:normal;font-size:11px;font-weight:700;color:#b26a00;background:#fff4de;border-radius:10px;padding:1px 6px}
+.mrow:has(input:checked) .mpt{color:#8a4b00;background:#ffe7bd}
+.mnone{padding:10px;font-size:13px;color:var(--muted);text-align:center}
 .pt-bar{display:flex;align-items:center;gap:6px;margin:10px 0;padding:10px 14px;border-radius:12px;background:#fff7e9;border:1px solid #f0d9a8;color:#8a4b00;font-size:14px}
 .pt-bar b{font-size:18px;font-weight:800;color:#b26a00;margin:0 2px}
 .madd{display:inline-flex;gap:4px;flex:1;min-width:200px}.madd input{flex:1}
