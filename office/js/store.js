@@ -3,7 +3,7 @@
 // 화면 코드는 DB.* 만 부르고, 어디에 저장되는지는 몰라도 되게 만듦
 window.DB = (() => {
   const C = window.CFG;
-  const LS = 'ggr-office-demo-v2';   // 11/28 판매 입력 칸 개편으로 v2
+  const LS = 'ggr-office-demo-v3';   // 11/30 포인트·약정·대납분리로 v3
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id' + Date.now() + Math.random().toString(16).slice(2));
   const now = () => new Date().toISOString();
   const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -90,11 +90,11 @@ window.DB = (() => {
       id: uid(), kind, owner, store_id, status, ref_date, data, created_at: now(), updated_at: now(),
       history: [{ at: now(), by: owner, act: '등록', status }], sample: true
     });
-    const s1 = rec('sale', 'u-staff', 's01', '개통', t, { cust: '예시고객A', phone: '010-0000-0001', type: '번호이동', model: '갤럭시 S26 256', plan: '5G 프리미어 에센셜', daenap: 150000, addons: ['휴대폰 보험'], from_ob: true, plan3: '5G 스탠다드', plan6: '5G 라이트', promises: [{ date: d(7), what: '케이스·필름 증정' }] });
-    const s2 = rec('sale', 'u-staff', 's01', '개통', d(-1), { cust: '예시고객B', phone: '010-0000-0002', type: '기기변경', model: '아이폰18 프로 256', plan: '5G 시그니처', addons: ['휴대폰 보험'], used_model: '아이폰16 프로', used_cond: '액정 잔기스', plan3: '5G 스탠다드' });
-    const s3 = rec('sale', 'u-staff2', 's11', '개통', d(-2), { cust: '예시고객C', phone: '010-0000-0003', type: '번호이동', model: 'Z플립8 256', plan: '5G 스탠다드', promises: [{ date: d(28), what: '부가서비스 삭제' }] });
+    const s1 = rec('sale', 'u-staff', 's01', '개통', t, { cust: '예시고객A', phone: '010-0000-0001', type: '번호이동', model: '갤럭시 S26 256', plan: '5G 프리미어 에센셜', contract: '공시지원금', daenap_official: 100000, daenap_etc: 50000, daenap: 150000, addons: ['폰안심패스(슬림형 제외)', '통화편의팩'], splans: ['티빙 플러스플랜130'], from_ob: true, plan3: '5G 스탠다드', plan6: '5G 라이트', promises: [{ date: d(7), what: '케이스·필름 증정' }] });
+    const s2 = rec('sale', 'u-staff', 's01', '개통', d(-1), { cust: '예시고객B', phone: '010-0000-0002', type: '기기변경', model: '아이폰18 프로 256', plan: '5G 시그니처', contract: '선택약정할인', daenap_etc: 80000, daenap: 80000, addons: ['V컬러링 음악감상 플러스'], used_model: '아이폰16 프로', used_cond: '액정 잔기스', plan3: '5G 스탠다드' });
+    const s3 = rec('sale', 'u-staff2', 's11', '개통', d(-2), { cust: '예시고객C', phone: '010-0000-0003', type: '번호이동', model: 'Z플립8 256', plan: '5G 스탠다드', contract: '공시지원금', promises: [{ date: d(28), what: '부가서비스 삭제' }] });
     // 93일 전·181일 전 개통 → 오늘·지난 할 일 예시
-    const s4 = rec('sale', 'u-staff', 's01', '개통', d(-93), { cust: '예시고객D', phone: '010-0000-0004', type: '번호이동', model: '갤럭시 S25 256', plan: '5G 프리미어 에센셜', addons: ['휴대폰 보험'], plan3: '5G 스탠다드', plan6: '5G 슬림' });
+    const s4 = rec('sale', 'u-staff', 's01', '개통', d(-93), { cust: '예시고객D', phone: '010-0000-0004', type: '번호이동', model: '갤럭시 S25 256', plan: '5G 프리미어 에센셜', contract: '공시지원금', daenap_official: 120000, daenap: 120000, addons: ['대명U라이프'], plan3: '5G 스탠다드', plan6: '5G 슬림' });
     const s5 = rec('sale', 'u-staff2', 's11', '개통', d(-183), { cust: '예시고객E', phone: '010-0000-0005', type: '기기변경', model: '아이폰17 128', plan: '5G 시그니처', plan6: '5G 스탠다드' });
     const s6 = rec('sale', 'u-mgr', 's01', '개통', d(-95), { cust: '예시고객F', phone: '010-0000-0006', type: '번호이동', model: 'Z폴드8 256', plan: '5G 프리미어 플러스', plan3: '5G 프리미어 에센셜', promises: [{ date: t, what: '부가서비스 삭제' }] });
     // OB(아웃바운드) 예시 — AI 1차 판정 결과(data.ai)까지 넣어 둠
@@ -466,13 +466,13 @@ window.DB = (() => {
     const by = {};
     cache.members.filter(m => m.active !== false).forEach(m => {
       by[m.uid] = { uid: m.uid, name: m.name, store_id: m.store_id, region: regionOf(m.store_id),
-        saleOk: 0, saleOb: 0, obTotal: 0, obOk: 0, obBad: 0, obSuccess: 0, days: {} };
+        saleOk: 0, saleOb: 0, salePts: 0, obTotal: 0, obOk: 0, obBad: 0, obSuccess: 0, days: {} };
     });
     demo.d.records.forEach(r => {
       const u = by[r.owner]; if (!u) return;
       const ym = (r.ref_date || UI_localDate(r.created_at)).slice(0, 7);
       if (ym !== month) return;
-      if (r.kind === 'sale' && r.status === '개통') { u.saleOk++; if (r.data && r.data.from_ob) u.saleOb++; }
+      if (r.kind === 'sale' && r.status === '개통') { u.saleOk++; u.salePts += salePoints(r); if (r.data && r.data.from_ob) u.saleOb++; }
       if (r.kind === 'ob') {
         u.obTotal++;
         const day = (r.ref_date || UI_localDate(r.created_at)).slice(0, 10);
@@ -486,6 +486,13 @@ window.DB = (() => {
   }
   const UI_localDate = iso => { if (!iso) return ''; const d = new Date(iso); const z = new Date(d - d.getTimezoneOffset() * 60000); return z.toISOString(); };
 
+  // 판매건 1건의 적립 포인트 — 가입한 부가서비스 + 전략 요금제의 포인트 합(config.js POINTS)
+  function salePoints(r) {
+    const d = (r && r.data) || {}; let p = 0;
+    [...(d.addons || []), ...(d.splans || [])].forEach(n => { p += (C.POINTS && C.POINTS[n]) || 0; });
+    return Math.round(p * 10) / 10;
+  }
+
   // 기록 한 줄 요약(로그·연결 표시용)
   function summary(r) {
     const d = r.data || {};
@@ -496,7 +503,7 @@ window.DB = (() => {
   return {
     init, login, logout, list, listMany, get, save, flush, remove, setStatus, usedCheck, comments, addComment,
     reads, myReads, markRead, log, logs, checkIn, myIp, upload, fileUrl, saveMember, saveStore, savePerms, saveMenuOrder,
-    selfRegister, switchUser, clearSamples, resetDemo, summary, today, device, todos, todosOf, todoDone, addDays, perf,
+    selfRegister, switchUser, clearSamples, resetDemo, summary, salePoints, today, device, todos, todosOf, todoDone, addDays, perf,
     canSee, canWrite, canApprove, canReadSecret, seesAll, isFull, modOf, storeOf, regionOf,
     get mode() { return mode; }, get me() { return me; },
     get stores() { return cache.stores; }, get members() { return cache.members; }, get perms() { return cache.perms; }, get menuOrder() { return cache.menu; },
