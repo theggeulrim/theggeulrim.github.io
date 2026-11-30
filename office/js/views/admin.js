@@ -7,13 +7,14 @@
   // ── 직원·권한 ─────────────────────────────
   VIEWS.people = async (el) => {
     const tab = VIEWS.people.tab || 'people';
-    el.innerHTML = `<div class="tabs"><button data-t="people" class="${tab === 'people' ? 'on' : ''}">직원</button><button data-t="perm" class="${tab === 'perm' ? 'on' : ''}">메뉴별 권한</button></div><div id="p-body"></div>`;
+    el.innerHTML = `<div class="tabs"><button data-t="people" class="${tab === 'people' ? 'on' : ''}">직원</button><button data-t="perm" class="${tab === 'perm' ? 'on' : ''}">메뉴별 권한</button><button data-t="order" class="${tab === 'order' ? 'on' : ''}">카테고리 순서</button></div><div id="p-body"></div>`;
     $$('.tabs button', el).forEach(b => b.onclick = () => { VIEWS.people.tab = b.dataset.t; UI.route(); });
     const body = $('#p-body', el);
     if (tab === 'perm') return permView(body);
+    if (tab === 'order') return orderView(body);
 
-    body.innerHTML = `<div class="view-head"><p class="hint">권한: 관리자(전체) · 점장·팀장(내 지역 열람·승인) · 판매사(내 건만).
-      ${DB.mode === 'server' ? '새 직원 계정은 온라인팀 실적관리의 직원 계정과 같이 쓰므로, 계정을 만든 뒤 여기서 사내망 권한·매장을 정합니다.' : ''}</p>
+    body.innerHTML = `<div class="view-head"><p class="hint">권한: 대표·관리자(전체·관리 설정) · 이사(전 매장 열람·승인) · 팀장(내 지역) · 점장(내 매장) · 판매사(내 건만).
+      ${DB.mode === 'server' ? '직원이 처음 로그인하면 이름·매장만 골라 판매사로 바로 쓰게 되고, 여기서 권한·매장을 올려 주면 됩니다.' : ''}</p>
       ${DB.mode === 'demo' ? `<button class="btn primary" id="p-new">${icon('plus', 16)} 직원 추가</button>` : ''}</div>
       <div class="table-wrap"><table class="tbl"><thead><tr><th>이름</th><th>권한</th><th>지역</th><th>매장</th><th>상태</th></tr></thead><tbody>
       ${DB.members.map(m => `<tr data-u="${m.uid}"><td data-l="이름"><b>${esc(m.name)}</b></td><td data-l="권한">${esc(C.ROLES[m.role].name)}</td>
@@ -39,27 +40,58 @@
     };
   }
 
-  // 메뉴별 권한: 관리자는 항상 전체. 점장·판매사가 볼 수 있는 메뉴·등록 가능 여부를 켜고 끔
+  // 메뉴별 권한: 대표·관리자는 항상 전체. 이사·팀장·점장·판매사만 역할을 골라 메뉴·등록을 켜고 끔
+  const PERM_ROLES = ['director', 'manager', 'store', 'staff']; // 설정 가능한 역할(대표·관리자 제외)
   function permView(body) {
-    const p = JSON.parse(JSON.stringify(DB.perms || {}));
     const mods = C.MODULES.filter(m => m.id !== 'home');
-    const cur = (m, k, role) => { const o = p[m.id]; const arr = (o && o[k]) || m[k] || []; return arr.includes(role); };
-    body.innerHTML = `<p class="hint">관리자는 항상 모든 메뉴를 봅니다. 점장·팀장과 판매사가 볼 수 있는 메뉴와 등록할 수 있는 메뉴를 고릅니다. 저장하면 바로 적용됩니다.</p>
-      <div class="table-wrap"><table class="tbl perm"><thead><tr><th>메뉴</th><th>점장·팀장 보기</th><th>점장·팀장 등록</th><th>판매사 보기</th><th>판매사 등록</th></tr></thead><tbody>
-      ${mods.map(m => `<tr><td data-l="메뉴"><small class="muted">${esc(m.group)}</small> ${esc(m.title)}</td>
-        ${['manager', 'staff'].map(role => `<td data-l="${C.ROLES[role].name} 보기"><input type="checkbox" data-m="${m.id}" data-k="roles" data-r="${role}" ${cur(m, 'roles', role) ? 'checked' : ''}></td>
-          <td data-l="${C.ROLES[role].name} 등록">${m.write ? `<input type="checkbox" data-m="${m.id}" data-k="write" data-r="${role}" ${cur(m, 'write', role) ? 'checked' : ''}>` : '<span class="muted">—</span>'}</td>`).join('')}</tr>`).join('')}
-      </tbody></table></div>
-      <div class="row-btns"><button class="btn" id="perm-reset">기본값으로</button><button class="btn primary" id="perm-save">저장</button></div>`;
-    $('#perm-save', body).onclick = async () => {
-      const out = {};
-      mods.forEach(m => {
-        const pick = k => ['admin', ...['manager', 'staff'].filter(r => { const c = $(`[data-m="${m.id}"][data-k="${k}"][data-r="${r}"]`, body); return c && c.checked; })];
-        out[m.id] = { roles: pick('roles') }; if (m.write) out[m.id].write = pick('write');
+    // 작업용 사본: 모든 메뉴를 현재 적용값으로 펼쳐 둠(대표·관리자는 항상 포함)
+    const hasSecret = mods.some(m => m.secret);
+    const p = {};
+    mods.forEach(m => {
+      const o = (DB.perms || {})[m.id] || {};
+      p[m.id] = { roles: [...new Set(['ceo', 'admin', ...(o.roles || m.roles || [])])] };
+      if (m.write) p[m.id].write = [...new Set(['ceo', 'admin', ...(o.write || m.write || [])])];
+      if (m.secret) p[m.id].read = [...new Set(['ceo', 'admin', ...(o.read || m.readRoles || [])])]; // 제보 열람 권한(대표·관리자 항상 포함)
+    });
+    let role = permView.role || 'staff';
+    const render = () => {
+      body.innerHTML = `<p class="hint">대표·관리자는 항상 모든 메뉴를 봅니다. 아래에서 역할을 고른 뒤, 그 역할이 <b>볼 수 있는 메뉴</b>와 <b>등록할 수 있는 메뉴</b>를 켜고 끕니다.${hasSecret ? ' <b>제보 열람</b>은 앱 불편 신고·마음의 편지에 들어온 글을 읽을 수 있는 권한입니다(대표·관리자는 항상 읽습니다).' : ''} 역할을 바꿔도 체크는 그대로 남아 있고, 저장하면 한 번에 적용됩니다.</p>
+        <div class="tabs">${PERM_ROLES.map(r => `<button data-r="${r}" class="${r === role ? 'on' : ''}">${esc(C.ROLES[r].name)}</button>`).join('')}</div>
+        <div class="table-wrap"><table class="tbl perm"><thead><tr><th>메뉴</th><th>${esc(C.ROLES[role].name)} 보기</th><th>${esc(C.ROLES[role].name)} 등록</th>${hasSecret ? `<th>${esc(C.ROLES[role].name)} 제보 열람</th>` : ''}</tr></thead><tbody>
+        ${mods.map(m => `<tr><td data-l="메뉴"><small class="muted">${esc(m.group)}</small> ${esc(m.title)}</td>
+          <td data-l="보기"><input type="checkbox" data-m="${m.id}" data-k="roles" ${p[m.id].roles.includes(role) ? 'checked' : ''}></td>
+          <td data-l="등록">${m.write ? `<input type="checkbox" data-m="${m.id}" data-k="write" ${p[m.id].write.includes(role) ? 'checked' : ''}>` : '<span class="muted">—</span>'}</td>
+          ${hasSecret ? `<td data-l="제보 열람">${m.secret ? `<input type="checkbox" data-m="${m.id}" data-k="read" ${p[m.id].read.includes(role) ? 'checked' : ''}>` : '<span class="muted">—</span>'}</td>` : ''}</tr>`).join('')}
+        </tbody></table></div>
+        <div class="row-btns"><button class="btn" id="perm-reset">기본값으로</button><button class="btn primary" id="perm-save">저장</button></div>`;
+      $$('.tabs button', body).forEach(b => b.onclick = () => { permView.role = b.dataset.r; role = b.dataset.r; render(); });
+      $$('input[type=checkbox]', body).forEach(c => c.onchange = () => {
+        const arr = p[c.dataset.m][c.dataset.k];
+        const i = arr.indexOf(role);
+        if (c.checked && i < 0) arr.push(role); else if (!c.checked && i >= 0) arr.splice(i, 1);
       });
-      await DB.savePerms(out); toast('메뉴 권한을 저장했습니다', 'ok');
+      $('#perm-save', body).onclick = async () => { await DB.savePerms(p); toast('메뉴 권한을 저장했습니다', 'ok'); };
+      $('#perm-reset', body).onclick = async () => { await DB.savePerms({}); toast('기본값으로 돌렸습니다'); UI.route(); };
     };
-    $('#perm-reset', body).onclick = async () => { await DB.savePerms({}); toast('기본값으로 돌렸습니다'); UI.route(); };
+    render();
+  }
+
+  // 카테고리(메뉴 그룹) 순서 — 위/아래로 옮겨 저장. '홈'은 항상 맨 위 고정이라 목록에 없음
+  function orderView(body) {
+    const allGroups = [...new Set(C.MODULES.map(m => m.group).filter(Boolean))];
+    let order = (DB.menuOrder && DB.menuOrder.length ? DB.menuOrder : C.GROUP_ORDER).filter(g => allGroups.includes(g));
+    allGroups.forEach(g => { if (!order.includes(g)) order.push(g); }); // 저장된 순서에 없는 새 그룹은 뒤에 붙임
+    const render = () => {
+      body.innerHTML = `<p class="hint">직원들이 보는 왼쪽(모바일은 전체 메뉴) <b>카테고리 묶음 순서</b>를 바꿉니다. '홈'은 항상 맨 위에 고정됩니다. 위·아래로 옮긴 뒤 저장하세요.</p>
+        <div class="ord-list">${order.map((g, i) => `<div class="ord-row"><b>${esc(g)}</b>
+          <span class="ord-btns"><button class="btn sm" data-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="위로">▲</button><button class="btn sm" data-down="${i}" ${i === order.length - 1 ? 'disabled' : ''} aria-label="아래로">▼</button></span></div>`).join('')}</div>
+        <div class="row-btns"><button class="btn" id="ord-reset">기본 순서로</button><button class="btn primary" id="ord-save">저장</button></div>`;
+      $$('[data-up]', body).forEach(b => b.onclick = () => { const i = +b.dataset.up; [order[i - 1], order[i]] = [order[i], order[i - 1]]; render(); });
+      $$('[data-down]', body).forEach(b => b.onclick = () => { const i = +b.dataset.down; [order[i + 1], order[i]] = [order[i], order[i + 1]]; render(); });
+      $('#ord-save', body).onclick = async () => { await DB.saveMenuOrder(order); toast('카테고리 순서를 저장했습니다', 'ok'); UI.route(); };
+      $('#ord-reset', body).onclick = async () => { if (await UI.confirmBox('카테고리 순서를 기본값으로 되돌립니다.', '기본 순서로')) { await DB.saveMenuOrder([]); toast('기본 순서로 돌렸습니다'); UI.route(); } };
+    };
+    render();
   }
 
   // ── 매장·IP 허용 ───────────────────────────

@@ -81,16 +81,22 @@
 
   // ── 게시판(공지·정책) ───────────────────────
   VIEWS.board = async (el, mod, sub) => {
+    const secret = !!mod.secret;
     const rows = (await DB.list(mod.kind)).sort((a, b) => (b.data.pin ? 1 : 0) - (a.data.pin ? 1 : 0) || b.created_at.localeCompare(a.created_at));
     const read = await DB.myReads();
     const canW = DB.canWrite(mod);
+    const reader = secret && DB.canReadSecret(mod); // 비밀 제보함을 열람할 권한이 있는 사람(대표·관리자 등)
     const bst = ((VIEWS.board.dstate ||= {})[mod.id] ||= { from: '', to: '' });
+    // 제목 대신 보일 한 줄 — 마음의 편지처럼 제목이 비어 있으면 내용 앞부분을 보여줌
+    const line = r => (r.data.title || '').trim() || (r.data.body || '').trim().split('\n')[0].slice(0, 40) || '(제목 없음)';
     el.innerHTML = `
-      <div class="view-head"><p class="hint">${esc(mod.desc)}</p>${canW ? `<button class="btn primary" id="b-new">${icon('plus', 16)} 글쓰기</button>` : ''}</div>
-      <div class="filters"><span id="b-date"></span><small class="muted">필독 글은 날짜와 상관없이 항상 보입니다</small></div>
+      <div class="view-head"><p class="hint">${esc(mod.desc)}</p>${canW ? `<button class="btn primary" id="b-new">${icon('plus', 16)} ${esc(mod.writeLabel || '글쓰기')}</button>` : ''}</div>
+      ${mod.notice ? `<div class="lock-note">${esc(mod.notice)}</div>` : ''}
+      ${secret && !reader ? `<p class="hint">여기 쓴 글은 <b>나</b>와 열람 권한자에게만 보입니다. 아래 목록에는 내가 보낸 글만 나타납니다.</p>` : ''}
+      <div class="filters"><span id="b-date"></span><small class="muted">${secret ? (reader ? '전 직원이 보낸 글이 모입니다' : '내가 보낸 글만 보입니다') : '필독 글은 날짜와 상관없이 항상 보입니다'}</small></div>
       <div class="board">${rows.filter(r => r.data.pin || UI.inRange(UI.localDate(r.created_at), bst)).map(r => `<a class="post ${read.has(r.id) ? '' : 'unread'}" href="#/${mod.id}/${r.id}" data-id="${r.id}">
-        ${r.data.pin ? '<span class="badge red">필독</span>' : ''}<b>${esc(r.data.title)}</b>${read.has(r.id) ? '' : '<i class="dot"></i>'}
-        <small>${esc(DB.memberName(r.owner))} · ${dt(r.created_at)}${r.data.file ? ' · ' + icon('clip', 12) : ''}</small></a>`).join('') || '<div class="empty">글이 없습니다</div>'}</div>`;
+        ${!secret && r.data.pin ? '<span class="badge red">필독</span>' : ''}<b>${esc(line(r))}</b>${read.has(r.id) ? '' : '<i class="dot"></i>'}
+        <small>${secret && reader ? esc(DB.memberName(r.owner)) + ' · ' : ''}${dt(r.created_at)}${r.data.file ? ' · ' + icon('clip', 12) : ''}</small></a>`).join('') || `<div class="empty">${secret ? '보낸 글이 없습니다' : '글이 없습니다'}</div>`}</div>`;
     UI.dateRange($('#b-date', el), bst, () => VIEWS.board(el, mod), { label: '작성일' });
     if (canW) $('#b-new', el).onclick = () => writeForm(mod);
     $$('.post', el).forEach(a => a.onclick = e => { e.preventDefault(); openPost(mod, a.dataset.id); });
@@ -99,36 +105,43 @@
 
   function writeForm(mod, r) {
     const d = (r && r.data) || {};
-    const box = drawer(r ? '글 수정' : '글쓰기 · ' + mod.title, `<form class="form" id="b-form">
-      <label class="fld wide"><span>제목 <i class="req">*</i></span><input name="title" required value="${esc(d.title || '')}"></label>
-      <label class="fld wide"><span>내용 <i class="req">*</i></span><textarea name="body" rows="10" required>${esc(d.body || '')}</textarea></label>
-      <label class="fld wide"><span>첨부(정책서 PDF·이미지)</span><input type="file" name="file">${d.file ? `<small class="had">올린 파일: ${esc(d.file.name)}</small>` : ''}</label>
-      <label class="fld check"><input type="checkbox" name="pin" ${d.pin ? 'checked' : ''}> 필독(맨 위 고정)</label>
-      <div class="row-btns"><button type="button" class="btn" data-x>취소</button><button class="btn primary">${r ? '저장' : '올리기'}</button></div></form>`, { wide: true });
+    const secret = !!mod.secret;
+    const title = r ? '글 수정' : (mod.writeLabel || '글쓰기') + ' · ' + mod.title;
+    const box = drawer(title, `<form class="form" id="b-form">
+      ${secret && mod.notice ? `<div class="lock-note">${esc(mod.notice)} 안심하고 쓰셔도 됩니다.</div>` : ''}
+      <label class="fld wide"><span>제목 ${secret ? '<small class="muted">(선택)</small>' : '<i class="req">*</i>'}</span><input name="title" ${secret ? '' : 'required'} value="${esc(d.title || '')}"${secret ? ' placeholder="비워 두어도 됩니다"' : ''}></label>
+      <label class="fld wide"><span>내용 <i class="req">*</i></span><textarea name="body" rows="10" required${secret ? ' placeholder="하고 싶은 이야기를 자유롭게 적어 주세요"' : ''}>${esc(d.body || '')}</textarea></label>
+      <label class="fld wide"><span>첨부${secret ? '(사진·파일, 선택)' : '(정책서 PDF·이미지)'}</span><input type="file" name="file">${d.file ? `<small class="had">올린 파일: ${esc(d.file.name)}</small>` : ''}</label>
+      ${secret ? '' : `<label class="fld check"><input type="checkbox" name="pin" ${d.pin ? 'checked' : ''}> 필독(맨 위 고정)</label>`}
+      <div class="row-btns"><button type="button" class="btn" data-x>취소</button><button class="btn primary">${r ? '저장' : (secret ? '보내기' : '올리기')}</button></div></form>`, { wide: true });
     $('[data-x]', box).onclick = closeDrawer;
     $('#b-form', box).onsubmit = async e => {
       e.preventDefault(); const f = e.target;
-      const data = { ...d, title: f.title.value.trim(), body: f.body.value, pin: f.pin.checked };
+      const data = { ...d, title: f.title.value.trim(), body: f.body.value, pin: secret ? false : f.pin.checked };
       if (f.file.files[0]) data.file = await DB.upload(f.file.files[0]);
-      await DB.save(mod.kind, { ...(r || {}), status: '게시', ref_date: DB.today(), data, store_id: (r && r.store_id) || DB.me.store_id });
-      closeDrawer(); toast('올렸습니다', 'ok'); UI.route();
+      await DB.save(mod.kind, { ...(r || {}), status: secret ? '접수' : '게시', ref_date: DB.today(), data, store_id: (r && r.store_id) || DB.me.store_id });
+      closeDrawer(); toast(secret ? '보냈습니다' : '올렸습니다', 'ok'); UI.route();
     };
   }
 
   async function openPost(mod, id) {
     const r = await DB.get(id); if (!r) return toast('글을 찾을 수 없습니다', 'bad');
     await DB.markRead(id); DB.log('열람', mod.kind, id, { title: r.data.title });
-    const isW = r.owner === DB.me.uid || DB.me.role === 'admin';
+    const secret = !!mod.secret;
+    const isOwner = r.owner === DB.me.uid;
+    const isW = isOwner || DB.isFull();
+    const title = (r.data.title || '').trim() || (secret ? '마음의 편지' : '');
     const fu = r.data.file ? await DB.fileUrl(r.data.file) : '';
     const box = drawer(mod.title, `
-      <div class="detail-head">${r.data.pin ? '<span class="badge red">필독</span>' : ''} <b>${esc(r.data.title)}</b><small>${esc(DB.memberName(r.owner))} · ${dt(r.created_at)}</small></div>
+      ${secret && mod.notice ? `<div class="lock-note">${esc(mod.notice)}</div>` : ''}
+      <div class="detail-head">${!secret && r.data.pin ? '<span class="badge red">필독</span>' : ''} <b>${esc(title)}</b><small>${secret && !DB.canReadSecret(mod) && !isOwner ? '' : esc(DB.memberName(r.owner)) + ' · '}${dt(r.created_at)}</small></div>
       <div class="pre post-body">${esc(r.data.body)}</div>
       ${r.data.file ? `<p>${fu ? (r.data.file.type || '').startsWith('image/') ? `<img class="post-img" src="${fu}">` : `<a href="${fu}" target="_blank">${icon('clip', 14)} ${esc(r.data.file.name)}</a>` : `${icon('clip', 14)} ${esc(r.data.file.name)}`}</p>` : ''}
-      ${isW || DB.me.role === 'manager' ? '<section class="reads"><h4>읽음 확인</h4><div id="read-box">불러오는 중…</div></section>' : ''}
-      ${isW ? `<div class="row-btns"><button class="btn" data-edit>수정</button><button class="btn danger" data-del>삭제</button></div>` : ''}`, { wide: true, onClose: () => UI.refreshCounts() });
+      ${!secret && (isW || DB.canApprove()) ? '<section class="reads"><h4>읽음 확인</h4><div id="read-box">불러오는 중…</div></section>' : ''}
+      ${isW ? `<div class="row-btns">${isOwner ? '<button class="btn" data-edit>수정</button>' : ''}<button class="btn danger" data-del>삭제</button></div>` : ''}`, { wide: true, onClose: () => UI.refreshCounts() });
     if ($('#read-box', box)) {
       const rd = await DB.reads(id), done = new Set(rd.map(x => x.user_id));
-      const targets = DB.members.filter(m => m.active !== false && (DB.me.role === 'admin' || DB.regionOf(m.store_id) === DB.me.region));
+      const targets = DB.members.filter(m => m.active !== false && (DB.seesAll() || DB.regionOf(m.store_id) === DB.me.region));
       const yes = targets.filter(m => done.has(m.uid)), no = targets.filter(m => !done.has(m.uid));
       $('#read-box', box).innerHTML = `<p><b>${yes.length}</b> / ${targets.length}명 읽음</p>
         <div class="read-cols"><div><small>안 읽음 ${no.length}</small>${no.map(m => `<span class="chip red">${esc(m.name)}</span>`).join('') || '<span class="muted">없음</span>'}</div>
