@@ -506,6 +506,27 @@ window.DB = (() => {
   }
   const UI_localDate = iso => { if (!iso) return ''; const d = new Date(iso); const z = new Date(d - d.getTimezoneOffset() * 60000); return z.toISOString(); };
 
+  // 배틀 집계용 — 기간 내 전 매장 개통건을 매장·모델별 건수로만 돌려줌(고객 개인정보 없음)
+  // 서버: ggr_battle 함수가 RLS를 넘어 전 매장을 집계(개통일 ref_date 기준). 시험 모드: 데모 기록 직접 집계
+  async function battleSales(from, to) {
+    if (mode === 'server') {
+      const r = await sb.rpc('ggr_battle', { p_from: from, p_to: to });
+      if (r.error) err(r.error);
+      return r.data || [];
+    }
+    const agg = {};
+    demo.d.records.forEach(r => {
+      if (r.kind !== 'sale' || r.status !== '개통') return;
+      const d = (r.ref_date || UI_localDate(r.created_at)).slice(0, 10);
+      if (!d || d < from || d > to) return;
+      const model = (r.data && r.data.model) || '';
+      const key = r.store_id + '|' + model;
+      agg[key] = agg[key] || { store_id: r.store_id, model, n: 0 };
+      agg[key].n++;
+    });
+    return Object.values(agg);
+  }
+
   // 판매건 1건의 적립 포인트 — 가입한 부가서비스 + 전략 요금제의 포인트 합(config.js POINTS)
   function salePoints(r) {
     const d = (r && r.data) || {}; let p = 0;
@@ -524,7 +545,7 @@ window.DB = (() => {
     init, login, logout, list, listMany, get, save, flush, remove, setStatus, usedCheck, comments, addComment,
     reads, myReads, markRead, log, logs, checkIn, myIp, upload, fileUrl, saveMember, saveStore, savePerms, saveMenuOrder,
     modelCatalog, modelOverrides, saveModelOverrides,
-    selfRegister, switchUser, clearSamples, resetDemo, summary, salePoints, today, device, todos, todosOf, todoDone, addDays, perf,
+    selfRegister, switchUser, clearSamples, resetDemo, summary, salePoints, today, device, todos, todosOf, todoDone, addDays, perf, battleSales,
     canSee, canWrite, canApprove, canReadSecret, seesAll, isFull, modOf, storeOf, regionOf,
     get mode() { return mode; }, get me() { return me; },
     get stores() { return cache.stores; }, get members() { return cache.members; }, get perms() { return cache.perms; }, get menuOrder() { return cache.menu; },

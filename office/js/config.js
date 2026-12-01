@@ -143,6 +143,9 @@ window.CFG = (() => {
       roles: R_MGR,
       desc: '전체 판매건을 한 화면에서 봅니다. 점장은 내 매장, 팀장은 내 지역, 이사·관리자는 전 매장.' },
 
+    { id: 'battle', group: '영업', title: '배틀현황', icon: 'target', view: 'battle', launch: true, roles: R_ALL,
+      desc: '삼성프리미엄 컨테스트 지점배틀(12/1~12/18) 팀별·매장별 스코어와 잔여 목표를 실시간으로 봅니다. 전 직원 공개.' },
+
     { id: 'todo', group: '영업', title: '오늘의 할 일', icon: 'calendar', view: 'todo', launch: true, roles: R_ALL,
       desc: '요금제 변경(93일·181일)과 기타 약속 날짜를 달력으로. 전 직원이 보고 누구든 처리할 수 있습니다.' },
 
