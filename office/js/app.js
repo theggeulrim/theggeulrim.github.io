@@ -194,6 +194,7 @@ window.UI = (() => {
         <label>쓸 아이디<input name="id" autocomplete="username" required placeholder="영문·숫자로 짧게"></label>
         <label>비밀번호<input name="pw" type="password" autocomplete="new-password" required placeholder="6자 이상"></label>
         <label>이름<input name="name" autocomplete="name" required placeholder="실명을 입력하세요"></label>
+        <label>휴대폰 번호<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="010-0000-0000"></label>
         <label>근무 매장<select name="store" required>${opts}</select></label>
         <label>가입 코드<input name="code" required placeholder="관리자에게 받은 코드"></label>
         <div class="err">${esc(msg)}</div>
@@ -204,7 +205,7 @@ window.UI = (() => {
     $('#create-form').onsubmit = async e => {
       e.preventDefault(); const f = e.target;
       f.querySelector('button').disabled = true;
-      const r = await DB.signUp(f.id.value, f.pw.value, f.name.value, f.store.value, f.code.value);
+      const r = await DB.signUp(f.id.value, f.pw.value, f.name.value, f.store.value, f.code.value, f.phone.value);
       if (r.ok) start();
       else createScreen(r.error || '계정을 만들지 못했습니다');
     };
@@ -216,8 +217,9 @@ window.UI = (() => {
     document.getElementById('app').innerHTML = `
       <div class="login"><form class="login-card" id="signup-form">
         <h2><b>더끌림</b> 사내망 가입</h2>
-        <p>처음이시네요. 이름·근무 매장·가입 코드만 넣으면 바로 쓸 수 있습니다.<br>권한(점장·팀장 등)은 관리자가 나중에 올려 드립니다.</p>
+        <p>처음이시네요. 이름·휴대폰 번호·근무 매장·가입 코드만 넣으면 바로 쓸 수 있습니다.<br>권한(점장·팀장 등)은 관리자가 나중에 올려 드립니다.</p>
         <label>이름<input name="name" autocomplete="name" required placeholder="실명을 입력하세요"></label>
+        <label>휴대폰 번호<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="010-0000-0000"></label>
         <label>근무 매장<select name="store" required>${opts}</select></label>
         <label>가입 코드<input name="code" required placeholder="관리자에게 받은 코드"></label>
         <div class="err">${esc(msg)}</div>
@@ -228,7 +230,7 @@ window.UI = (() => {
     $('#signup-form').onsubmit = async e => {
       e.preventDefault(); const f = e.target;
       f.querySelector('button').disabled = true;
-      const r = await DB.selfRegister(f.name.value, f.store.value, f.code.value);
+      const r = await DB.selfRegister(f.name.value, f.store.value, f.code.value, f.phone.value);
       if (r.ok) start();
       else signupScreen(email, r.error || '가입하지 못했습니다');
     };
