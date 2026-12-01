@@ -185,18 +185,18 @@ window.UI = (() => {
   }
 
   // 새 계정 만들기 — 로그인 계정이 아예 없는 직원: 아이디·비번·이름·매장·가입코드를 넣으면 '판매사'로 바로 시작
-  function createScreen(msg = '') {
-    const opts = C.STORES.map(s => `<option value="${s.id}">${esc(s.region)} · ${esc(s.name)}</option>`).join('');
+  function createScreen(msg = '', v = {}) {
+    const opts = C.STORES.map(s => `<option value="${s.id}"${v.store === s.id ? ' selected' : ''}>${esc(s.region)} · ${esc(s.name)}</option>`).join('');
     document.getElementById('app').innerHTML = `
       <div class="login"><form class="login-card" id="create-form">
         <h2><b>더끌림</b> 사내망 계정 만들기</h2>
         <p>처음 쓰시는 분만 하세요. 이미 실적관리 아이디가 있으면 '로그인'으로 들어오세요.<br>권한(점장·팀장 등)은 관리자가 나중에 올려 드립니다.</p>
-        <label>쓸 아이디<input name="id" autocomplete="username" required placeholder="영문·숫자로 짧게"></label>
+        <label>쓸 아이디<input name="id" autocomplete="username" required placeholder="영문·숫자로 짧게" value="${esc(v.id || '')}"></label>
         <label>비밀번호<input name="pw" type="password" autocomplete="new-password" required placeholder="6자 이상"></label>
-        <label>이름<input name="name" autocomplete="name" required placeholder="실명을 입력하세요"></label>
-        <label>휴대폰 번호<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="010-0000-0000"></label>
+        <label>이름<input name="name" autocomplete="name" required placeholder="실명을 입력하세요" value="${esc(v.name || '')}"></label>
+        <label>휴대폰 번호<input name="phone" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="010-0000-0000" value="${esc(v.phone || '')}"></label>
         <label>근무 매장<select name="store" required>${opts}</select></label>
-        <label>가입 코드<input name="code" required placeholder="관리자에게 받은 코드"></label>
+        <label>가입 코드<input name="code" required placeholder="관리자에게 받은 코드" value="${esc(v.code || '')}"></label>
         <div class="err">${esc(msg)}</div>
         <button class="btn primary big">계정 만들고 시작</button>
         <button type="button" class="btn ghost" id="create-back">이미 계정이 있어요(로그인)</button>
@@ -207,7 +207,7 @@ window.UI = (() => {
       f.querySelector('button').disabled = true;
       const r = await DB.signUp(f.id.value, f.pw.value, f.name.value, f.store.value, f.code.value, f.phone.value);
       if (r.ok) start();
-      else createScreen(r.error || '계정을 만들지 못했습니다');
+      else createScreen(r.error || '계정을 만들지 못했습니다', { id: f.id.value, name: f.name.value, phone: f.phone.value, store: f.store.value, code: f.code.value });
     };
   }
 

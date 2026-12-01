@@ -399,14 +399,20 @@ window.DB = (() => {
     const su = await sb.auth.signUp({ email: em, password: pw });
     if (su.error) {
       const m = su.error.message || '';
-      if (/registered|already/i.test(m)) return { error: '이미 쓰고 있는 아이디입니다. 로그인해 주세요' };
-      return { error: m };
-    }
-    if (!su.data.session) {   // 이메일 확인이 꺼져 있으면 바로 세션 생성됨. 없으면 로그인 시도
+      if (!/registered|already/i.test(m)) return { error: m };
+      // 이미 있는 아이디: 앞서 계정만 만들어지고 직원 등록(가입 코드 등)에서 실패한 경우가 대부분
+      //  → 같은 비밀번호면 그 계정으로 이어서 등록한다
+      const si = await sb.auth.signInWithPassword({ email: em, password: pw });
+      if (si.error) return { error: '이미 쓰고 있는 아이디입니다. 다른 아이디를 쓰거나, 내 아이디면 처음 정한 비밀번호를 그대로 넣어 주세요' };
+      const me0 = await sb.rpc('ggr_me');
+      if (me0.data && me0.data.role) return loadMe();        // 이미 등록 끝난 계정 → 그냥 로그인
+    } else if (!su.data.session) {   // 이메일 확인이 꺼져 있으면 바로 세션 생성됨. 없으면 로그인 시도
       const si = await sb.auth.signInWithPassword({ email: em, password: pw });
       if (si.error) return { error: '계정은 만들었지만 자동 로그인에 실패했습니다. 관리자에게 문의하세요' };
     }
-    return selfRegister(name, storeId, code, phone);
+    const r = await selfRegister(name, storeId, code, phone);
+    if (r.error) r.error += ' · 아이디는 만들어졌으니 고친 뒤 같은 아이디·비밀번호로 다시 누르면 됩니다';
+    return r;
   }
   async function saveStore(s) {
     if (mode === 'server') { const x = await sb.from('ggr_stores').upsert(s); if (x.error) err(x.error); }
