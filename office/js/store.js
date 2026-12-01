@@ -157,6 +157,7 @@ window.DB = (() => {
   async function loadMe() {
     const r = await sb.rpc('ggr_me');
     if (r.error) return { error: r.error.message };
+    if (r.data && r.data.inactive) return { inactive: true, email: r.data.email };
     if (!r.data || !r.data.role) return { notMember: true, email: r.data && r.data.email };
     const [st, mb, pm, mn, mdl] = await Promise.all([
       sb.from('ggr_stores').select('*').order('ord'),
@@ -362,13 +363,14 @@ window.DB = (() => {
     }
     await log('직원 정보 변경', null, null, { name: m.name, role: m.role });
   }
-  // 직원 자가 가입: 로그인은 됐지만 사내망 미등록인 사람이 이름·매장을 골라 '판매사'로 바로 등록
-  async function selfRegister(name, storeId) {
+  // 직원 자가 가입: 로그인은 됐지만 사내망 미등록인 사람이 이름·매장·가입코드를 넣어 '판매사'로 바로 등록
+  async function selfRegister(name, storeId, code = '') {
     name = (name || '').trim();
     if (!name) return { error: '이름을 입력해 주세요' };
     if (!storeId || !C.STORES.find(s => s.id === storeId)) return { error: '매장을 골라 주세요' };
+    if (!(code || '').trim()) return { error: '가입 코드를 입력해 주세요' };
     if (mode === 'server') {
-      const r = await sb.rpc('ggr_self_register', { p_name: name, p_store: storeId });
+      const r = await sb.rpc('ggr_self_register', { p_name: name, p_store: storeId, p_code: code.trim() });
       if (r.error) return { error: r.error.message };
       return loadMe();
     }
@@ -377,6 +379,30 @@ window.DB = (() => {
     cache.members.push({ uid: u, name, role: 'staff', store_id: storeId, active: true });
     demo.d.meUid = u; demo.flush(); setMe(u);
     return { ok: true };
+  }
+
+  // 새 계정 만들기: 아이디·비번·이름·매장·가입코드를 받아 로그인 계정을 만들고 바로 '판매사'로 등록
+  //  (로그인 계정이 아예 없는 직원용. 이미 실적관리 계정이 있으면 '로그인'을 쓰면 된다)
+  async function signUp(id, pw, name, storeId, code) {
+    id = (id || '').trim(); name = (name || '').trim();
+    if (!id) return { error: '아이디를 입력해 주세요' };
+    if ((pw || '').length < 6) return { error: '비밀번호는 6자 이상으로 해 주세요' };
+    if (!name) return { error: '이름을 입력해 주세요' };
+    if (!storeId || !C.STORES.find(s => s.id === storeId)) return { error: '매장을 골라 주세요' };
+    if (!(code || '').trim()) return { error: '가입 코드를 입력해 주세요' };
+    if (mode !== 'server') return selfRegister(name, storeId, code);   // 시험 모드: 흐름만 확인
+    const em = id.includes('@') ? id : 'erp.' + id.toLowerCase() + '@theggeulrim.com';
+    const su = await sb.auth.signUp({ email: em, password: pw });
+    if (su.error) {
+      const m = su.error.message || '';
+      if (/registered|already/i.test(m)) return { error: '이미 쓰고 있는 아이디입니다. 로그인해 주세요' };
+      return { error: m };
+    }
+    if (!su.data.session) {   // 이메일 확인이 꺼져 있으면 바로 세션 생성됨. 없으면 로그인 시도
+      const si = await sb.auth.signInWithPassword({ email: em, password: pw });
+      if (si.error) return { error: '계정은 만들었지만 자동 로그인에 실패했습니다. 관리자에게 문의하세요' };
+    }
+    return selfRegister(name, storeId, code);
   }
   async function saveStore(s) {
     if (mode === 'server') { const x = await sb.from('ggr_stores').upsert(s); if (x.error) err(x.error); }
@@ -545,7 +571,7 @@ window.DB = (() => {
     init, login, logout, list, listMany, get, save, flush, remove, setStatus, usedCheck, comments, addComment,
     reads, myReads, markRead, log, logs, checkIn, myIp, upload, fileUrl, saveMember, saveStore, savePerms, saveMenuOrder,
     modelCatalog, modelOverrides, saveModelOverrides,
-    selfRegister, switchUser, clearSamples, resetDemo, summary, salePoints, today, device, todos, todosOf, todoDone, addDays, perf, battleSales,
+    selfRegister, signUp, switchUser, clearSamples, resetDemo, summary, salePoints, today, device, todos, todosOf, todoDone, addDays, perf, battleSales,
     canSee, canWrite, canApprove, canReadSecret, seesAll, isFull, modOf, storeOf, regionOf,
     get mode() { return mode; }, get me() { return me; },
     get stores() { return cache.stores; }, get members() { return cache.members; }, get perms() { return cache.perms; }, get menuOrder() { return cache.menu; },

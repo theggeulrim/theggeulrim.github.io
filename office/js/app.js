@@ -169,26 +169,57 @@ window.UI = (() => {
         <label>아이디<input name="id" autocomplete="username" required></label>
         <label>비밀번호<input name="pw" type="password" autocomplete="current-password" required></label>
         <div class="err">${esc(msg)}</div>
-        <button class="btn primary big">로그인</button></form></div>`;
+        <button class="btn primary big">로그인</button>
+        <button type="button" class="btn ghost" id="to-create">계정 만들기(처음 오신 분)</button>
+      </form></div>`;
+    $('#to-create').onclick = () => createScreen();
     $('#login-form').onsubmit = async e => {
       e.preventDefault(); const f = e.target;
       f.querySelector('button').disabled = true;
       const r = await DB.login(f.id.value, f.pw.value);
       if (r.ok) start();
+      else if (r.inactive) inactiveScreen();
       else if (r.notMember) signupScreen(r.email);
       else loginScreen(r.error || '로그인하지 못했습니다');
     };
   }
 
-  // 로그인은 됐지만 사내망에 아직 등록이 안 된 직원 → 이름·매장만 고르면 '판매사'로 바로 사용
+  // 새 계정 만들기 — 로그인 계정이 아예 없는 직원: 아이디·비번·이름·매장·가입코드를 넣으면 '판매사'로 바로 시작
+  function createScreen(msg = '') {
+    const opts = C.STORES.map(s => `<option value="${s.id}">${esc(s.region)} · ${esc(s.name)}</option>`).join('');
+    document.getElementById('app').innerHTML = `
+      <div class="login"><form class="login-card" id="create-form">
+        <h2><b>더끌림</b> 사내망 계정 만들기</h2>
+        <p>처음 쓰시는 분만 하세요. 이미 실적관리 아이디가 있으면 '로그인'으로 들어오세요.<br>권한(점장·팀장 등)은 관리자가 나중에 올려 드립니다.</p>
+        <label>쓸 아이디<input name="id" autocomplete="username" required placeholder="영문·숫자로 짧게"></label>
+        <label>비밀번호<input name="pw" type="password" autocomplete="new-password" required placeholder="6자 이상"></label>
+        <label>이름<input name="name" autocomplete="name" required placeholder="실명을 입력하세요"></label>
+        <label>근무 매장<select name="store" required>${opts}</select></label>
+        <label>가입 코드<input name="code" required placeholder="관리자에게 받은 코드"></label>
+        <div class="err">${esc(msg)}</div>
+        <button class="btn primary big">계정 만들고 시작</button>
+        <button type="button" class="btn ghost" id="create-back">이미 계정이 있어요(로그인)</button>
+      </form></div>`;
+    $('#create-back').onclick = () => loginScreen();
+    $('#create-form').onsubmit = async e => {
+      e.preventDefault(); const f = e.target;
+      f.querySelector('button').disabled = true;
+      const r = await DB.signUp(f.id.value, f.pw.value, f.name.value, f.store.value, f.code.value);
+      if (r.ok) start();
+      else createScreen(r.error || '계정을 만들지 못했습니다');
+    };
+  }
+
+  // 로그인은 됐지만 사내망에 아직 등록이 안 된 직원 → 이름·매장·가입코드를 넣으면 '판매사'로 바로 사용
   function signupScreen(email = '', msg = '') {
     const opts = C.STORES.map(s => `<option value="${s.id}">${esc(s.region)} · ${esc(s.name)}</option>`).join('');
     document.getElementById('app').innerHTML = `
       <div class="login"><form class="login-card" id="signup-form">
         <h2><b>더끌림</b> 사내망 가입</h2>
-        <p>처음이시네요. 이름과 근무 매장만 고르면 바로 쓸 수 있습니다.<br>권한(점장·팀장 등)은 관리자가 나중에 올려 드립니다.</p>
+        <p>처음이시네요. 이름·근무 매장·가입 코드만 넣으면 바로 쓸 수 있습니다.<br>권한(점장·팀장 등)은 관리자가 나중에 올려 드립니다.</p>
         <label>이름<input name="name" autocomplete="name" required placeholder="실명을 입력하세요"></label>
         <label>근무 매장<select name="store" required>${opts}</select></label>
+        <label>가입 코드<input name="code" required placeholder="관리자에게 받은 코드"></label>
         <div class="err">${esc(msg)}</div>
         <button class="btn primary big">판매사로 가입하고 시작</button>
         <button type="button" class="btn ghost" id="signup-back">다른 아이디로 로그인</button>
@@ -197,15 +228,27 @@ window.UI = (() => {
     $('#signup-form').onsubmit = async e => {
       e.preventDefault(); const f = e.target;
       f.querySelector('button').disabled = true;
-      const r = await DB.selfRegister(f.name.value, f.store.value);
+      const r = await DB.selfRegister(f.name.value, f.store.value, f.code.value);
       if (r.ok) start();
       else signupScreen(email, r.error || '가입하지 못했습니다');
     };
   }
 
+  // 퇴사 처리된 계정으로 로그인한 경우 → 데이터는 못 보고 안내만
+  function inactiveScreen() {
+    document.getElementById('app').innerHTML = `
+      <div class="login"><div class="login-card">
+        <h2><b>더끌림</b> 사내망</h2>
+        <p>퇴사 처리된 계정입니다.<br>다시 근무하게 되셨다면 관리자에게 복직 처리를 요청해 주세요.</p>
+        <button type="button" class="btn primary big" id="inactive-out">다른 아이디로 로그인</button>
+      </div></div>`;
+    $('#inactive-out').onclick = () => DB.logout();
+  }
+
   async function start() {
     const r = await DB.init();
     if (r.needLogin) return loginScreen();
+    if (r.inactive) return inactiveScreen();
     if (r.notMember) return signupScreen(r.email);
     if (r.error) return loginScreen(r.error);
     shell(); route();
