@@ -35,11 +35,11 @@
   const wonM = n => n ? `월 ${Number(n).toLocaleString('ko-KR')}원` : '';
   const planGroups = list => {
     const out = [{ label: '전략 요금제 (포인트)', items: C.PT_PLANS.map(x => ({ v: x.n, t: x.n, pt: x.p })) }];
-    const seg = { '5G 일반': [], '5G 프리미엄 팩': [], '5G 키즈·청소년': [], '5G 유쓰(청년)': [], '5G 시니어': [], '5G 복지': [] };
+    const seg = { '5G 일반': [], '5G 프리미엄 팩': [], '5G 키즈·청소년': [], '5G 유쓰(청년)': [], '5G 시니어': [], '5G 복지': [], '2nd 디바이스(워치·태블릿)': [] };
     const seen = new Set(out[0].items.map(i => i.v));
     (window.LG_PLANS || []).forEach(g => (g.items || []).forEach(p => {
       if (seen.has(p.n)) return; seen.add(p.n);
-      const key = /복지/.test(g.g + p.n) ? '5G 복지' : /프리미엄/.test(g.g) ? '5G 프리미엄 팩' : /키즈|청소년/.test(p.n) ? '5G 키즈·청소년'
+      const key = /2nd/.test(g.g) ? '2nd 디바이스(워치·태블릿)' : /복지/.test(g.g + p.n) ? '5G 복지' : /프리미엄/.test(g.g) ? '5G 프리미엄 팩' : /키즈|청소년/.test(p.n) ? '5G 키즈·청소년'
         : /유쓰/.test(p.n) ? '5G 유쓰(청년)' : /시니어/.test(p.n) ? '5G 시니어' : '5G 일반';
       seg[key].push({ v: p.n, t: p.n, sub: wonM(p.f), f: p.f || 0 });
     }));
@@ -233,10 +233,18 @@
       const fm = e.target, btn = fm.querySelector('button.primary'); btn.disabled = true; btn.textContent = '저장 중…';
       try {
         const data = { ...r.data };
+        if (mod.id === 'ob' && !data.rec && !data.cap && !(fm.elements.rec && fm.elements.rec.files[0]) && !(fm.elements.cap && fm.elements.cap.files[0]))
+          throw new Error('상담 녹취 파일이나 익시오 통화 내역 캡처 중 하나는 꼭 올려 주세요');
         for (const f of mod.fields) {
           const el = fm.elements[f.k]; if (!el) continue;
           if (f.type === 'multi' || f.type === 'promises' || f.type === 'section') continue;
-          if (f.type === 'file') { if (el.files[0]) data[f.k] = await DB.upload(el.files[0]); }
+          if (f.type === 'file') {
+            if (el.files[0]) {
+              // 익시오 캡처는 올리기 전에 기기 안에서 글자를 읽어 둠(번호·날짜·통화시간 대조용)
+              if (mod.id === 'ob' && f.k === 'cap' && VIEWS._obOcr) { btn.textContent = '캡처 글자 읽는 중…'; data.cap_ocr = await VIEWS._obOcr(el.files[0]); btn.textContent = '저장 중…'; }
+              data[f.k] = await DB.upload(el.files[0]);
+            }
+          }
           else if (f.type === 'check') data[f.k] = el.checked;
           else if (f.type === 'money' || f.type === 'num') { const n = el.value.replace(/[^\d.-]/g, ''); data[f.k] = n === '' ? '' : Number(n); }
           else if (f.k !== 'ref_date') data[f.k] = el.value.trim();

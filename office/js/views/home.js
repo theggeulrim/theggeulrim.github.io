@@ -20,10 +20,9 @@
     const tStoreRank = Object.entries(tStore).sort((a, b) => b[1] - a[1]);
     const tSellerRank = Object.entries(tSeller).sort((a, b) => b[1] - a[1]);
     const todayTypeStr = Object.entries(tType).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(' · ');
-    // 상위 5위만, 매장이 많아도 조잡하지 않게 나머지는 한 줄로 접음. 1~3위는 메달.
-    const medal = ['🥇', '🥈', '🥉'];
+    // 상위 5위만, 매장이 많아도 조잡하지 않게 나머지는 한 줄로 접음. 1~3위는 금·은·동 원형 배지(이모지 대신 CSS).
     const rankList = (arr, nameFn, unit) => arr.length
-      ? `<ol class="trank">${arr.slice(0, 5).map(([k, n], i) => `<li><span class="rk ${i < 3 ? 'top' : ''}">${i < 3 ? medal[i] : i + 1}</span><span class="nm">${esc(nameFn(k))}</span><b>${n}</b></li>`).join('')}${arr.length > 5 ? `<li class="rest">그 외 ${arr.length - 5}${unit} 개통</li>` : ''}</ol>`
+      ? `<ol class="trank">${arr.slice(0, 5).map(([k, n], i) => `<li class="${i === 0 ? 'first' : ''}"><span class="rk r${i + 1}">${i + 1}</span><span class="nm">${esc(nameFn(k))}</span><b>${n}</b></li>`).join('')}${arr.length > 5 ? `<li class="rest">그 외 ${arr.length - 5}${unit} 개통</li>` : ''}</ol>`
       : '<p class="muted">아직 오늘 개통이 없습니다</p>';
 
     // 후속 업무 남은 일
@@ -57,8 +56,8 @@
     const smax = saleRank.length ? Math.max(1, saleRank[0].saleOk) : 1;
     const obRank = [...perf].sort((a, b) => (b.obSuccess - a.obSuccess) || (b.obOk - a.obOk)).filter(p => p.obSuccess > 0 || p.obOk > 0);
     const omax = obRank.length ? Math.max(1, obRank[0].obSuccess, obRank[0].obOk) : 1;
-    const saleRankCard = `<div class="card"><h3>${icon('medal', 16)} 판매 실적 랭킹 <small class="muted">이번 달 개통</small></h3>${saleRank.length ? saleRank.slice(0, 8).map((p, i) => `<div class="bar-row"><span>${i < 3 ? ['🥇', '🥈', '🥉'][i] + ' ' : ''}${esc(p.name)}</span><div class="bar"><i style="width:${p.saleOk / smax * 100}%"></i></div><b>${p.saleOk}</b></div>`).join('') : '<p class="muted">아직 개통 실적이 없습니다</p>'}</div>`;
-    const obRankCard = `<div class="card"><h3>${icon('target', 16)} 오비 우수 사원 랭킹 <small class="muted">이번 달 성공건</small></h3>${obRank.length ? obRank.slice(0, 8).map((p, i) => `<div class="bar-row"><span>${i < 3 ? ['🥇', '🥈', '🥉'][i] + ' ' : ''}${esc(p.name)}</span><div class="bar"><i style="width:${p.obSuccess / omax * 100}%"></i></div><b>${p.obSuccess}</b></div>`).join('') : '<p class="muted">아직 오비 성공건이 없습니다</p>'}</div>`;
+    const saleRankCard = `<div class="card"><h3>${icon('medal', 16)} 판매 실적 랭킹 <small class="muted">이번 달 개통</small></h3>${saleRank.length ? saleRank.slice(0, 8).map((p, i) => `<div class="bar-row"><span class="br-nm"><span class="rk r${i + 1}">${i + 1}</span><span class="t">${esc(p.name)}</span></span><div class="bar"><i style="width:${p.saleOk / smax * 100}%"></i></div><b>${p.saleOk}</b></div>`).join('') : '<p class="muted">아직 개통 실적이 없습니다</p>'}</div>`;
+    const obRankCard = `<div class="card"><h3>${icon('target', 16)} 오비 우수 사원 랭킹 <small class="muted">이번 달 성공건</small></h3>${obRank.length ? obRank.slice(0, 8).map((p, i) => `<div class="bar-row"><span class="br-nm"><span class="rk r${i + 1}">${i + 1}</span><span class="t">${esc(p.name)}</span></span><div class="bar"><i style="width:${p.obSuccess / omax * 100}%"></i></div><b>${p.obSuccess}</b></div>`).join('') : '<p class="muted">아직 오비 성공건이 없습니다</p>'}</div>`;
 
     // 배틀현황 요약(팀별 최종 스코어·잔여 목표만) — 서버 함수 없으면 조용히 숨김
     let battleCard = '';
