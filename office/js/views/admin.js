@@ -29,13 +29,15 @@
       <label class="fld"><span>이름</span><input name="name" required value="${esc(x.name)}"></label>
       <label class="fld"><span>권한</span><select name="role">${Object.entries(C.ROLES).map(([k, v]) => `<option value="${k}" ${k === x.role ? 'selected' : ''}>${v.name} — ${v.desc}</option>`).join('')}</select></label>
       <label class="fld"><span>매장</span><select name="store_id">${storeOpts(x.store_id)}</select></label>
-      <label class="fld"><span>연락처</span><input name="phone" value="${esc(x.phone || '')}"></label>
+      <label class="fld"><span>연락처</span><input name="phone" type="tel" placeholder="010-0000-0000" value="${esc(x.phone || '')}"></label>
       <label class="fld check"><input type="checkbox" name="active" ${x.active !== false ? 'checked' : ''}> 근무 중</label></div>
       <div class="row-btns"><button type="button" class="btn" data-x>취소</button><button class="btn primary">저장</button></div></form>`);
     $('[data-x]', box).onclick = closeDrawer;
     $('#m-form', box).onsubmit = async e => {
       e.preventDefault(); const f = e.target;
-      await DB.saveMember({ ...x, name: f.name.value.trim(), role: f.role.value, store_id: f.store_id.value, phone: f.phone.value.trim(), active: f.active.checked });
+      try {
+        await DB.saveMember({ ...x, name: f.name.value.trim(), role: f.role.value, store_id: f.store_id.value, phone: f.phone.value.trim(), active: f.active.checked });
+      } catch (er) { return toast('저장하지 못했습니다: ' + er.message, 'bad'); }
       closeDrawer(); toast('저장했습니다', 'ok'); UI.route();
     };
   }
