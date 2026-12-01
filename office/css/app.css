@@ -107,7 +107,7 @@ a.flow-step:hover{border-color:var(--blue);box-shadow:0 2px 10px rgba(43,110,242
 .flow-arrow{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:26px}
 .follow-line{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);color:var(--ink)}
 .follow-line span:first-child{flex:1}.follow-line b{min-width:22px;text-align:right}
-.bar-row{display:grid;grid-template-columns:90px 1fr 30px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.bar-row{display:grid;grid-template-columns:112px 1fr 30px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
 .bar{background:var(--gray-l);height:8px;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
 .ipnow{font-size:15px}
 /* 홈 오늘 실적·랭킹 */
@@ -124,16 +124,26 @@ a.flow-step:hover{border-color:var(--blue);box-shadow:0 2px 10px rgba(43,110,242
 .tcard{background:#fff;border-radius:12px;padding:13px 15px;box-shadow:0 1px 5px rgba(22,25,31,.05)}
 .tcard h4{font-size:12px;margin:0 0 8px;color:var(--sub);font-weight:700;display:flex;align-items:center;gap:5px}
 ol.trank{list-style:none;margin:0;padding:0}
-ol.trank li{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--line)}
+ol.trank li{display:flex;align-items:center;gap:10px;padding:8px 6px;font-size:13px;border-bottom:1px solid var(--line)}
 ol.trank li:last-child{border-bottom:0}
-ol.trank .rk{color:var(--sub);font-weight:700;width:20px;text-align:center;font-size:13px;flex:none}
-ol.trank .rk.top{font-size:16px}
 ol.trank .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 ol.trank li b{font-weight:800;color:var(--blue)}
 ol.trank li b::after{content:"건";font-size:11px;font-weight:600;color:var(--muted);margin-left:1px}
 ol.trank .rest{color:var(--muted);font-size:12px;justify-content:center}
 ol.trank .rest b::after{content:""}
 .tcard .muted{font-size:12.5px;padding:8px 0 2px}
+ol.trank li.first{background:linear-gradient(90deg,#fff7dc 0%,rgba(255,247,220,0) 85%);border-radius:9px}
+ol.trank li.first .nm{font-weight:700}
+ol.trank li.first b{font-size:15px}
+/* 순위 배지(금·은·동) — 홈 오늘 랭킹·이번 달 랭킹·OB 랭킹 공용 */
+.rk{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;flex:none;font-size:11.5px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;background:var(--gray-l);color:var(--sub)}
+.rk.r1,.rk.r2,.rk.r3{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.rk.r1{background:linear-gradient(145deg,#ffe48a 0%,#f4b51e 50%,#cf8a00 100%);box-shadow:0 0 0 2px #fff1bf,0 2px 6px rgba(207,138,0,.35)}
+.rk.r2{background:linear-gradient(145deg,#eef1f5 0%,#b4bdca 50%,#8a94a3 100%);box-shadow:0 0 0 2px #edf0f4,0 2px 6px rgba(110,120,135,.3)}
+.rk.r3{background:linear-gradient(145deg,#f7cfa8 0%,#d4874c 50%,#a65b26 100%);box-shadow:0 0 0 2px #f8e2cf,0 2px 6px rgba(166,91,38,.3)}
+.br-nm{display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.br-nm .t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bar-row .rk{width:20px;height:20px;font-size:10.5px}
 @media(max-width:640px){.today-grid{grid-template-columns:1fr}}
 
 /* 서랍 */
@@ -495,3 +505,8 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
 .pk-it .mpt{font-style:normal;font-size:11px;font-weight:700;color:#b26a00;background:#fff4de;border-radius:10px;padding:1px 6px}
 .pk-none{padding:12px;color:var(--muted,#888);font-size:13px}
 .md-sel{padding:4px 6px;font-size:13px;border-radius:8px}
+/* OB 익시오 캡처에서 읽은 값 */
+.cap-read{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--sub)}
+.cap-read b{color:var(--ink);font-weight:700}
+.cap-txt{margin-top:6px;font-size:12px}.cap-txt summary{cursor:pointer;color:var(--muted)}
+.cap-txt .pre{max-height:200px;overflow:auto;margin-top:6px;font-size:12px}
