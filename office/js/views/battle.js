@@ -1,6 +1,6 @@
 // 배틀현황 — 삼성프리미엄 컨테스트 지점배틀(12/1~12/18)
 // 지난달 엑셀 그대로: 18개 매장·두 팀(박대한·안승열)·매장별 목표(합계 260, 팀별 130)
-// 배점(재고 기준 256GB만): S26·S26+·S26울트라·폴드8·폴드8울트라·플립8 256 = 1점 / 플립6·S25엣지 256 = 2점
+// 배점: S26·S26+·S26울트라 = 전 용량 1점 / 폴드8·폴드8울트라·플립8 256 = 1점 / 플립6·S25엣지 256 = 2점 (S26 외는 재고상 256만)
 // 전 매장 집계는 서버 함수 ggr_battle 로 받음(개인정보 없이 매장·모델·건수만) → 전 직원이 같은 숫자를 봄
 (() => {
   const { esc, $, icon } = UI;
@@ -24,25 +24,27 @@
     ],
   };
 
-  // ── 모델명 → 배점 (재고 기준 256GB만. 코드 우선, 없으면 이름으로) ──
+  // ── 모델명 → 배점 (코드 우선, 없으면 이름으로) ──
+  //  S26 본편(S26·S26+·S26울트라)은 전 용량 1점. 그 외 기종은 재고상 256GB만 인정.
   const CODE = {
-    'SM-S942N256': 1, 'SM-S947N256': 1, 'SM-S948N256': 1,   // S26 · S26+ · S26 Ultra 256
     'SM-F971N256': 1, 'SM-F976N256': 1, 'SM-F776N256': 1,   // Z Fold8 256 · Z Fold8 Ultra 256 · Z Flip8 256
     'SM-F741N256': 2, 'SM-S937N256': 2,                     // Z Flip6 256 · S25 Edge 256
   };
   function point(modelStr) {
     if (!modelStr) return 0;
     const code = (String(modelStr).match(/SM-[A-Za-z0-9]+/) || [])[0];
-    if (code && CODE[code.toUpperCase()] != null) return CODE[code.toUpperCase()];
     const s = String(modelStr).toUpperCase().replace(/\s|GB/g, '');
-    // 재고 없는 512·1TB·S26FE 는 제외
-    if (/S26FE/.test(s)) return 0;
+    if (/S26FE/.test(s)) return 0;                                // S26FE 는 배틀 제외
+    // S26 본편: 코드(SM-S942/S947/S948) 또는 이름 'S26' → 용량 무관 1점
+    if (code && /^SM-S94[278]/i.test(code)) return 1;            // S26 · S26+ · S26울트라 (전 용량)
+    if (/S26/.test(s)) return 1;                                  // 이름 기준(전 용량)
+    if (code && CODE[code.toUpperCase()] != null) return CODE[code.toUpperCase()];
+    // 이하 기종은 재고 기준 256GB만 인정
     if (/EDGE|엣지/.test(s)) return /256/.test(s) ? 2 : 0;        // S25 엣지 256
     if (/FLIP6|플립6/.test(s)) return 2;                          // 플립6(256만 존재)
     if (!/256/.test(s)) return 0;                                 // 아래는 모두 256만 인정
     if (/FOLD8|폴드8/.test(s)) return 1;                          // 와이드256·울트라256 모두 1점
     if (/FLIP8|플립8/.test(s)) return 1;
-    if (/S26/.test(s)) return 1;                                  // S26·S26+·S26울트라 256
     return 0;
   }
 
@@ -131,9 +133,9 @@
       <div class="bt-teams">${teams.map(teamCard).join('')}</div>
       <div class="bt-legend">
         <b>배점</b>
-        <span class="tag1">1점</span> S26·S26+·S26울트라 · 폴드8·폴드8울트라 · 플립8 (256)
+        <span class="tag1">1점</span> S26·S26+·S26울트라(전 용량) · 폴드8·폴드8울트라·플립8(256)
         <span class="tag2">2점</span> 플립6 · S25엣지 (256)
-        <small class="muted">· S26FE·512GB·1TB·타 기종은 집계 제외(재고 기준 256GB만)</small>
+        <small class="muted">· S26FE·타 기종은 집계 제외 (S26 본편은 전 용량, 나머지는 256GB만)</small>
       </div>`;
   };
 })();
