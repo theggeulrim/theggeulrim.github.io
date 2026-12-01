@@ -11,7 +11,7 @@ window.DB = (() => {
   let mode = 'demo';           // demo | server
   let sb = null;
   let me = null;               // { uid, name, role, store_id, region }
-  let cache = { stores: [], members: [], perms: {}, menu: [] };
+  let cache = { stores: [], members: [], perms: {}, menu: [], models: null };
 
   // ── 공통: 권한 ─────────────────────────────
   const storeOf = id => cache.stores.find(s => s.id === id);
@@ -99,16 +99,15 @@ window.DB = (() => {
     const s6 = rec('sale', 'u-mgr', 's01', '개통', d(-95), { cust: '예시고객F', phone: '010-0000-0006', type: '번호이동', model: 'Z폴드8 256', plan: '5G 프리미어 플러스', plan3: '5G 프리미어 에센셜', promises: [{ date: t, what: '부가서비스 삭제' }] });
     // OB(아웃바운드) 예시 — AI 1차 판정 결과(data.ai)까지 넣어 둠
     const recF = { name: '상담녹취_예시.m4a', type: 'audio/mp4', size: 482000 };
-    const logF = { name: '통화이력_예시.png', type: 'image/png', size: 30000 };
-    const okAi = (reasons, secs) => ({ at: now(), by: 'AI(규칙 기반)', verdict: '정상오비', secs, reasons, engine: 'rule' });
-    const badAi = (reasons, secs) => ({ at: now(), by: 'AI(규칙 기반)', verdict: '비정상오비', secs, reasons, engine: 'rule' });
+    const okAi = (reasons) => ({ at: now(), by: 'AI(규칙 기반)', verdict: '정상오비', reasons, engine: 'rule' });
+    const badAi = (reasons) => ({ at: now(), by: 'AI(규칙 기반)', verdict: '비정상오비', reasons, engine: 'rule' });
     const ob = (owner, store, status, ref_date, data) => rec('ob', owner, store, status, ref_date, data);
     const obs = [
-      ob('u-staff', 's01', '정상오비', t, { cust: '김민수', phone: '010-1111-2222', secs: 142, rec: recF, calllog: logF, summary: 'S26 번호이동 요금제·공시지원금 안내, 내일 오후 방문 상담 약속', success: true, sale: s1.id, ai: okAi(['통화시간 142초 (20초 이상)', '녹취·통화이력 첨부 확인', '상품 안내·영업 상담 내용 확인'], 142) }),
-      ob('u-staff', 's01', '정상오비', t, { cust: '이영희', phone: '010-3333-4444', secs: 63, rec: recF, calllog: logF, summary: '기기변경 상담, 아이폰18 재고·기기값 안내 후 비교 검토하기로 함', success: false, ai: okAi(['통화시간 63초 (20초 이상)', '녹취·통화이력 첨부 확인', '상품 안내·영업 상담 내용 확인'], 63) }),
-      ob('u-staff', 's01', '비정상오비', t, { cust: '박철수', phone: '010-5555-6666', secs: 11, rec: recF, calllog: logF, summary: '안부', ai: badAi(['통화시간 11초 — 최소 20초 미달', '상담 내용이 너무 짧음 — 실질 영업 상담 확인 불가'], 11) }),
-      ob('u-staff2', 's11', '정상오비', t, { cust: '정수진', phone: '010-7777-8888', secs: 88, rec: recF, calllog: logF, summary: '번호이동 요금제 상담, 결합할인·부가서비스 안내', success: true, ai: okAi(['통화시간 88초 (20초 이상)', '녹취·통화이력 첨부 확인', '상품 안내·영업 상담 내용 확인'], 88) }),
-      ob('u-mgr', 's01', '정상오비', d(-1), { cust: '최동욱', phone: '010-9999-0000', secs: 120, rec: recF, calllog: logF, summary: '기기변경 상담 및 휴대폰 보험 안내', success: false, ai: okAi(['통화시간 120초 (20초 이상)', '녹취·통화이력 첨부 확인', '상품 안내·영업 상담 내용 확인'], 120) }),
+      ob('u-staff', 's01', '정상오비', t, { cust: '김민수', phone: '010-1111-2222', rec: recF, summary: 'S26 번호이동 요금제·공시지원금 안내, 내일 오후 방문 상담 약속', success: true, sale: s1.id, ai: okAi(['상담 녹취 파일 첨부 확인', '상품 안내·영업 상담 내용 확인']) }),
+      ob('u-staff', 's01', '정상오비', t, { cust: '이영희', phone: '010-3333-4444', rec: recF, summary: '기기변경 상담, 아이폰18 재고·기기값 안내 후 비교 검토하기로 함', success: false, ai: okAi(['상담 녹취 파일 첨부 확인', '상품 안내·영업 상담 내용 확인']) }),
+      ob('u-staff', 's01', '비정상오비', t, { cust: '박철수', phone: '010-5555-6666', rec: recF, summary: '안부', ai: badAi(['상담 녹취 파일 첨부 확인', '실질 영업 상담 내용 확인 불가 — 상담 내용을 구체적으로 적어 주세요']) }),
+      ob('u-staff2', 's11', '정상오비', t, { cust: '정수진', phone: '010-7777-8888', rec: recF, summary: '번호이동 요금제 상담, 결합할인·부가서비스 안내', success: true, ai: okAi(['상담 녹취 파일 첨부 확인', '상품 안내·영업 상담 내용 확인']) }),
+      ob('u-mgr', 's01', '정상오비', d(-1), { cust: '최동욱', phone: '010-9999-0000', rec: recF, summary: '기기변경 상담 및 휴대폰 보험 안내', success: false, ai: okAi(['상담 녹취 파일 첨부 확인', '상품 안내·영업 상담 내용 확인']) }),
     ];
     const records = [
       s1, s2, s3, s4, s5, s6, ...obs,
@@ -145,7 +144,7 @@ window.DB = (() => {
     }
     mode = 'demo';
     const d = demo.d;
-    cache.stores = d.stores; cache.members = d.members; cache.perms = d.perms || {}; cache.menu = d.menu || [];
+    cache.stores = d.stores; cache.members = d.members; cache.perms = d.perms || {}; cache.menu = d.menu || []; cache.models = d.models || null;
     setMe(d.meUid);
     return { ok: true };
   }
@@ -159,15 +158,17 @@ window.DB = (() => {
     const r = await sb.rpc('ggr_me');
     if (r.error) return { error: r.error.message };
     if (!r.data || !r.data.role) return { notMember: true, email: r.data && r.data.email };
-    const [st, mb, pm, mn] = await Promise.all([
+    const [st, mb, pm, mn, mdl] = await Promise.all([
       sb.from('ggr_stores').select('*').order('ord'),
       sb.from('ggr_members').select('*').order('name'),
       sb.from('ggr_settings').select('data').eq('key', 'perms').maybeSingle(),
-      sb.from('ggr_settings').select('data').eq('key', 'menu').maybeSingle()
+      sb.from('ggr_settings').select('data').eq('key', 'menu').maybeSingle(),
+      sb.from('ggr_settings').select('data').eq('key', 'models').maybeSingle()
     ]);
     cache.stores = st.data || []; cache.members = (mb.data || []).map(x => ({ ...x, uid: x.user_id }));
     cache.perms = (pm.data && pm.data.data) || {};
     cache.menu = (mn.data && mn.data.data) || [];
+    cache.models = (mdl.data && mdl.data.data) || null;
     me = { uid: r.data.uid, name: r.data.name, role: r.data.role, store_id: r.data.store_id, region: regionOf(r.data.store_id) };
     log('로그인', null, null, { device: device() });
     return { ok: true };
@@ -395,6 +396,25 @@ window.DB = (() => {
     else { demo.d.menu = arr; demo.flush(); }
     await log('카테고리 순서 변경', null, null, { order: arr });
   }
+  // ── 모델 목록 관리 ─────────────────────────────
+  // catalog.js(LG 기본 목록)에 관리자가 숨긴 코드·직접 추가한 모델을 얹어 쓴다
+  //  { hidden:['SM-...',...], added:[{c:코드,n:이름},...] }  → key 'models' 로 공유 저장
+  function modelOverrides() { return cache.models || { hidden: [], added: [] }; }
+  // 판매 입력에서 실제로 쓰는 활성 모델 목록(숨김 제외 + 직접 추가 포함)
+  function modelCatalog() {
+    const base = window.LG_MODELS || [];
+    const ov = modelOverrides(), hidden = new Set(ov.hidden || []);
+    const out = base.filter(m => !hidden.has(m.c));
+    (ov.added || []).forEach(a => { if (a && a.c && !out.some(m => m.c === a.c)) out.push({ c: a.c, n: a.n, k: 'custom', m: 'custom', custom: true }); });
+    return out;
+  }
+  async function saveModelOverrides(ov) {
+    const clean = { hidden: [...new Set((ov.hidden || []).filter(Boolean))], added: (ov.added || []).filter(a => a && a.c && a.n) };
+    cache.models = clean;
+    if (mode === 'server') { const x = await sb.from('ggr_settings').upsert({ key: 'models', data: clean }); if (x.error) err(x.error); }
+    else { demo.d.models = clean; demo.flush(); }
+    await log('모델 목록 변경', null, null, { hidden: clean.hidden.length, added: clean.added.length });
+  }
 
   // 시험 모드 전용
   function switchUser(u) { if (mode !== 'demo') return; demo.d.meUid = u; demo.flush(); setMe(u); }
@@ -503,6 +523,7 @@ window.DB = (() => {
   return {
     init, login, logout, list, listMany, get, save, flush, remove, setStatus, usedCheck, comments, addComment,
     reads, myReads, markRead, log, logs, checkIn, myIp, upload, fileUrl, saveMember, saveStore, savePerms, saveMenuOrder,
+    modelCatalog, modelOverrides, saveModelOverrides,
     selfRegister, switchUser, clearSamples, resetDemo, summary, salePoints, today, device, todos, todosOf, todoDone, addDays, perf,
     canSee, canWrite, canApprove, canReadSecret, seesAll, isFull, modOf, storeOf, regionOf,
     get mode() { return mode; }, get me() { return me; },

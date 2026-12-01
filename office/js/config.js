@@ -119,7 +119,7 @@ window.CFG = (() => {
       fields: [
         F('_s1','기본 정보','section'),
         F('ref_date','개통일','date',{req:1}), F('cust','고객명','text',{req:1}), F('phone','전화번호','phone'),
-        F('type','가입유형','select',{opts:O.type,req:1}), F('model','모델','text',{req:1}), F('plan','개통 요금제','plan'),
+        F('type','가입유형','select',{opts:O.type,req:1}), F('model','모델','model',{req:1}), F('plan','개통 요금제','plan'),
         F('contract','약정 유형','select',{opts:CONTRACTS}),
         F('_sd','대납','section'),
         F('daenap_official','유통망지원금','money'), F('daenap_etc','기타대납(잔여할부·위약금 등)','money'),
@@ -165,15 +165,13 @@ window.CFG = (() => {
       fields: [
         F('ref_date','통화일','date',{req:1}),
         F('cust','고객명','text'), F('phone','고객 전화번호','phone',{req:1}),
-        F('secs','통화시간(초)','num',{req:1,ph:'예: 95'}),
         F('rec','상담 녹취 파일','file',{accept:'audio/*',req:1}),
-        F('calllog','통화 이력 캡처','file',{accept:'image/*',req:1}),
         F('summary','상담 내용 요약(실제 안내·상담한 내용)','textarea',{wide:1,req:1,ph:'예: S26 번호이동 요금제·공시지원금 안내, 내일 방문 상담 약속'}),
         F('success','실적 창출 성공건(개통으로 이어짐)','check',{wide:1}),
         F('sale','연결 판매건(성공 시 선택)','sale'),
         F('memo','메모','textarea',{wide:1}),
       ],
-      cols: ['ref_date','cust','phone','secs','success','_owner','status'] },
+      cols: ['ref_date','cust','phone','success','_owner','status'] },
 
     { id: 'daenap', group: '영업', title: '대납 관리', icon: 'won', view: 'records', kind: 'daenap',
       roles: R_ALL, write: R_ALL, scope: 'own',
@@ -267,6 +265,8 @@ window.CFG = (() => {
 
     // 관리 — adminLaunch:true → 런칭 때 직원·점장에겐 숨기고 대표·관리자에게만 보임(셋업용)
     { id: 'people', group: '관리', title: '직원·권한', icon: 'users', view: 'people', roles: R_ADMIN, adminLaunch: true },
+    { id: 'models', group: '관리', title: '모델 관리', icon: 'box', view: 'models', roles: R_ADMIN, adminLaunch: true,
+      desc: '판매 입력에서 고르는 모델 목록을 관리합니다. 필요 없는 모델 숨기기·직접 추가.' },
     { id: 'stores', group: '관리', title: '매장·IP 허용', icon: 'shop', view: 'stores', roles: R_ADMIN, adminLaunch: true },
     { id: 'logs', group: '관리', title: '활동 기록', icon: 'list', view: 'logs', roles: R_MGR, adminLaunch: true },
     { id: 'import', group: '관리', title: '전산 자료 올리기', icon: 'upload', view: 'import', roles: R_ADMIN, adminLaunch: true },
