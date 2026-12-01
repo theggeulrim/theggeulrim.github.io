@@ -475,3 +475,23 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
 .bh-score{margin-left:auto;font-size:20px;font-weight:800;color:var(--blue)}
 .bh-score em{font-size:12px;font-weight:600;color:var(--sub);font-style:normal;margin-left:1px}
 .bh-remain{font-size:12px;color:var(--sub);white-space:nowrap}
+/* 카테고리 선택칸(판매 입력 모델·요금제) 12/1 */
+.pick{position:relative;display:flex;align-items:center;width:100%}
+.pick>input{flex:1;padding-right:38px}
+.pk-tog{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted,#888);font-size:15px;width:32px;height:32px;cursor:pointer}
+.pk-pop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);overflow:hidden}
+.pk-tabs{display:flex;gap:6px;overflow-x:auto;padding:8px;border-bottom:1px solid var(--line);background:var(--bg)}
+.pk-tabs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 11px;font-size:13px;cursor:pointer;color:var(--ink);white-space:nowrap}
+.pk-tabs button em{font-style:normal;color:var(--muted,#888);font-size:11px;margin-left:2px}
+.pk-tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pk-tabs button.on em{color:#dce8ff}
+.pk-list{max-height:300px;overflow:auto;padding:4px}
+.pk-gh{position:sticky;top:-4px;background:#fff;font-size:12px;font-weight:700;color:var(--blue);padding:8px 10px 4px;border-bottom:1px solid var(--line)}
+.pk-it{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--ink);font-size:14px}
+.pk-it:hover{background:var(--bg)}
+.pk-it.on{background:var(--blue-l);color:var(--blue)}
+.pk-it b{font-weight:500;flex:1}
+.pk-it small{color:var(--muted,#888);font-size:12px;white-space:nowrap}
+.pk-it .mpt{font-style:normal;font-size:11px;font-weight:700;color:#b26a00;background:#fff4de;border-radius:10px;padding:1px 6px}
+.pk-none{padding:12px;color:var(--muted,#888);font-size:13px}
+.md-sel{padding:4px 6px;font-size:13px;border-radius:8px}
