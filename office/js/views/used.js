@@ -83,7 +83,7 @@
         <label class="search">${icon('search', 16)}<input id="u-q" placeholder="고객명·기종 검색" value="${esc(st.q)}"></label>
         <span id="u-date"></span>
         ${sel('u-status', '상태 전체', st.status, mod.statuses.map(s => [s, s]))}
-        ${showStore ? sel('u-store', '매장 전체', st.store, DB.stores.filter(s => DB.me.role === 'admin' || s.region === DB.me.region).map(s => [s.id, s.name])) : ''}
+        ${showStore ? sel('u-store', '매장 전체', st.store, DB.stores.filter(s => DB.seesAll() || s.region === DB.me.region).map(s => [s.id, s.name])) : ''}
       </div>
       <div class="sum" id="u-sum"></div>
       <div class="table-wrap"><table class="tbl"><thead><tr><th>개통일</th>${showStore ? '<th>매장</th>' : ''}<th>담당</th><th>고객</th><th>반납 기종</th><th>경과</th><th>수거일</th><th>마지막 점검</th><th>이번 주</th><th>상태</th>${canCheck ? '<th>점검</th>' : ''}</tr></thead><tbody id="u-body"></tbody></table></div>`;
