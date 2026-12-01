@@ -60,7 +60,31 @@
     const saleRankCard = `<div class="card"><h3>${icon('medal', 16)} 판매 실적 랭킹 <small class="muted">이번 달 개통</small></h3>${saleRank.length ? saleRank.slice(0, 8).map((p, i) => `<div class="bar-row"><span>${i < 3 ? ['🥇', '🥈', '🥉'][i] + ' ' : ''}${esc(p.name)}</span><div class="bar"><i style="width:${p.saleOk / smax * 100}%"></i></div><b>${p.saleOk}</b></div>`).join('') : '<p class="muted">아직 개통 실적이 없습니다</p>'}</div>`;
     const obRankCard = `<div class="card"><h3>${icon('target', 16)} 오비 우수 사원 랭킹 <small class="muted">이번 달 성공건</small></h3>${obRank.length ? obRank.slice(0, 8).map((p, i) => `<div class="bar-row"><span>${i < 3 ? ['🥇', '🥈', '🥉'][i] + ' ' : ''}${esc(p.name)}</span><div class="bar"><i style="width:${p.obSuccess / omax * 100}%"></i></div><b>${p.obSuccess}</b></div>`).join('') : '<p class="muted">아직 오비 성공건이 없습니다</p>'}</div>`;
 
+    // 배틀현황 요약(팀별 최종 스코어·잔여 목표만) — 서버 함수 없으면 조용히 숨김
+    let battleCard = '';
+    if (window.BATTLE) {
+      try {
+        const bd = await window.BATTLE.compute();
+        const end = new Date(window.BATTLE.cfg.period.to + 'T23:59:59+09:00');
+        const dd = Math.ceil((end - new Date()) / 86400000);
+        if (dd >= 0) {
+          const ddTxt = dd > 0 ? `D-${dd}` : 'D-DAY';
+          const tie = bd.teams.length > 1 && bd.teams[0].score === bd.teams[1].score;
+          battleCard = `<a class="battle-home" href="#/battle">
+            <div class="bh-top"><h3>${icon('target', 16)} 삼성프리미엄 지점배틀</h3><span class="bh-dday">${ddTxt}</span></div>
+            <div class="bh-teams">${bd.teams.map((tm, i) => `
+              <div class="bh-team ${i === 0 && !tie && tm.score > 0 ? 'lead' : ''}">
+                <span class="bh-name">${i === 0 && !tie && tm.score > 0 ? '🏆 ' : ''}${esc(tm.name)}팀</span>
+                <span class="bh-score">${tm.score}<em>점</em></span>
+                <span class="bh-remain">${tm.remain ? `잔여 ${tm.remain}건` : '목표 달성'}</span>
+              </div>`).join('')}</div>
+          </a>`;
+        }
+      } catch (e) { battleCard = ''; }
+    }
+
     el.innerHTML = `
+      ${battleCard}
       <div class="hello"><b>${esc(me.name)}</b>님, ${t.slice(5).replace('-', '월 ')}일입니다.
         <span class="att-chip ${inR ? 'on' : ''}">${inR ? `출근 ${esc(inR.data.time)}${outR ? ` · 퇴근 ${esc(outR.data.time)}` : ''}` : '아직 출근 전'}</span>
         ${!inR ? `<a class="btn sm primary" href="#/attend">출근하기</a>` : ''}</div>
