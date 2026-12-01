@@ -156,7 +156,7 @@ window.CFG = (() => {
       statuses: ['확인 대기','일치','불일치'],
       fields: [
         F('sale','연결 판매건','sale',{req:1}), F('ref_date','통화·고지일','date',{req:1}),
-        F('rec','녹취 파일','file',{accept:'audio/*'}), F('cert','가입증서','file',{accept:'image/*,application/pdf'}),
+        F('rec','녹취 파일','file'), F('cert','가입증서','file',{accept:'image/*,application/pdf'}),
         F('promised','고객에게 고지한 내용','textarea',{wide:1}), F('daenap','대납 기록','money'),
         F('ai','AI 통화 분석','note',{text:'녹취를 올리면 AI가 약속·금액을 뽑아 판매일보와 대조 (다음 단계)'})
       ],
@@ -169,7 +169,7 @@ window.CFG = (() => {
       fields: [
         F('ref_date','통화일','date',{req:1}),
         F('cust','고객명','text'), F('phone','고객 전화번호','phone',{req:1}),
-        F('rec','상담 녹취 파일 (녹취·익시오 캡처 중 하나 필수)','file',{accept:'audio/*'}),
+        F('rec','상담 녹취 파일 (녹취·익시오 캡처 중 하나 필수)','file'),
         F('cap','익시오 통화 내역 캡처','file',{accept:'image/*'}),
         F('summary','상담 내용 요약(실제 안내·상담한 내용)','textarea',{wide:1,req:1,ph:'예: S26 번호이동 요금제·공시지원금 안내, 내일 방문 상담 약속'}),
         F('success','실적 창출 성공건(개통으로 이어짐)','check',{wide:1}),

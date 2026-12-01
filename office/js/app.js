@@ -61,7 +61,34 @@ window.UI = (() => {
     const w = $('#drawer'); if (!w) return;
     if (w._onClose) w._onClose();
     w.remove();
+    if (newVer) setTimeout(checkVer, 300); // 새 버전 대기 중이었으면 입력창 닫은 뒤 새로 열기
   }
+
+  // ── 새 버전 자동 새로고침 ─────────────────────
+  // 앱을 켜 둔 채 배포하면 옛 화면이 계속 돌기 때문에, 앱으로 돌아올 때 서버 index.html의 버전(?v=)을 대조해
+  // 다르면 새로 연다. 입력 중(서랍이 열려 있거나 화면에서 칸을 고친 상태)이면 끝날 때까지 기다린다.
+  const myVer = ((document.querySelector('script[src*="app.js?v="]') || {}).src || '').split('?v=')[1] || '';
+  let newVer = '', dirty = false, lastChk = 0;
+  document.addEventListener('input', e => { if (!e.target.closest('#drawer')) dirty = true; }, true);
+  window.addEventListener('hashchange', () => { dirty = false; });
+  async function checkVer() {
+    if (!myVer) return;
+    if (!newVer) {
+      if (Date.now() - lastChk < 30000) return;
+      lastChk = Date.now();
+      try {
+        const t = await (await fetch('index.html?chk=' + Date.now(), { cache: 'no-store' })).text();
+        const v = (t.match(/app\.js\?v=([\w-]+)/) || [])[1];
+        if (!v || v === myVer) return;
+        newVer = v;
+      } catch (e) { return; }
+    }
+    if ($('#drawer') || dirty) { toast('새 버전이 나왔습니다. 입력을 마치면 자동으로 새로 열립니다'); return; }
+    location.reload();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVer(); });
+  window.addEventListener('focus', checkVer);
+  window.addEventListener('pageshow', e => { if (e.persisted) checkVer(); });
   function confirmBox(msg, okText = '확인') {
     return new Promise(res => {
       const b = drawer('확인', `<p class="confirm-msg">${esc(msg)}</p>

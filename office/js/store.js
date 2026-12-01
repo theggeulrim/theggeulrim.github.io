@@ -330,7 +330,7 @@ window.DB = (() => {
     const meta = { name: file.name, size: file.size, type: file.type };
     if (mode === 'server') {
       const path = `${me.uid}/${uid()}-${(file.name.replace(/[^\w.\-]/g, '_').replace(/_+/g, '_') || 'file')}`;
-      const x = await sb.storage.from('ggr-files').upload(path, file); if (x.error) err(x.error);
+      const x = await sb.storage.from('ggr-files').upload(path, file, { contentType: file.type || 'application/octet-stream' }); if (x.error) err(x.error);
       return { ...meta, path };
     }
     if (file.type.startsWith('image/') && file.size < 400000) {
