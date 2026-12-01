@@ -435,9 +435,22 @@ window.DB = (() => {
     const base = window.LG_MODELS || [];
     const ov = modelOverrides(), hidden = new Set(ov.hidden || []);
     const out = base.filter(m => !hidden.has(m.c));
-    (ov.added || []).forEach(a => { if (a && a.c && !out.some(m => m.c === a.c)) out.push({ c: a.c, n: a.n, k: 'custom', m: 'custom', custom: true }); });
+    (ov.added || []).forEach(a => { if (a && a.c && !out.some(m => m.c === a.c)) out.push({ c: a.c, n: a.n, k: a.k || 'custom', m: a.m || 'custom', custom: true }); });
     return out;
   }
+  // 모델 묶음(판매 입력 선택칸·모델 관리 공통) — 매장에서 고르는 순서
+  const isPhone = m => ['5g-phone', '4g-phone', 'phone'].includes(m.k);
+  const MODEL_GROUPS = [
+    { key: 'samsung-phone', label: '삼성폰', test: m => isPhone(m) && m.m === 'samsung' },
+    { key: 'iphone', label: '아이폰', test: m => isPhone(m) && m.m === 'apple' },
+    { key: 'etc-phone', label: '기타폰', test: m => isPhone(m) && m.m === 'etc' },
+    { key: 'tablet', label: '태블릿', test: m => m.k === 'tablet' },
+    { key: 'watch', label: '워치', test: m => m.k === 'watch' },
+    { key: 'notebook', label: '노트북', test: m => m.k === 'notebook' },
+    { key: 'custom', label: '제조사 미지정', test: m => m.m === 'custom' || m.k === 'custom' },
+    { key: 'etc', label: '기타', test: () => true },
+  ];
+  const modelGroupOf = m => (MODEL_GROUPS.find(g => g.test(m)) || MODEL_GROUPS[MODEL_GROUPS.length - 1]).key;
   async function saveModelOverrides(ov) {
     const clean = { hidden: [...new Set((ov.hidden || []).filter(Boolean))], added: (ov.added || []).filter(a => a && a.c && a.n) };
     cache.models = clean;
@@ -574,7 +587,7 @@ window.DB = (() => {
   return {
     init, login, logout, list, listMany, get, save, flush, remove, setStatus, usedCheck, comments, addComment,
     reads, myReads, markRead, log, logs, checkIn, myIp, upload, fileUrl, saveMember, saveStore, savePerms, saveMenuOrder,
-    modelCatalog, modelOverrides, saveModelOverrides,
+    modelCatalog, modelOverrides, saveModelOverrides, MODEL_GROUPS, modelGroupOf,
     selfRegister, signUp, switchUser, clearSamples, resetDemo, summary, salePoints, today, device, todos, todosOf, todoDone, addDays, perf, battleSales,
     canSee, canWrite, canApprove, canReadSecret, seesAll, isFull, modOf, storeOf, regionOf,
     get mode() { return mode; }, get me() { return me; },
