@@ -24,12 +24,63 @@
   const saleLabel = s => s ? `${md(s.ref_date)} ${s.data.cust || ''} · ${s.data.model || ''}` : '';
 
   // ── 칸 하나 그리기(등록 화면) ─────────────────
-  // 요금제 추천: 설정 목록 + 그동안 입력된 요금제
-  // 요금제 검색 목록: 전략 요금제 + LG 전체 요금제 + 그동안 입력된 요금제
-  const lgPlanNames = () => (window.LG_PLANS || []).flatMap(g => (g.items || []).map(p => p.n));
-  const planList = list => [...new Set([...C.PLANS, ...lgPlanNames(), ...list.flatMap(s => [s.data.plan, s.data.plan3, s.data.plan6])].filter(Boolean))].sort();
-  // 모델 검색 목록: '모델명 · 모델코드' (이름·코드 둘 다로 검색 가능, 관리자가 손본 목록 반영)
-  const modelOptions = () => DB.modelCatalog().map(m => `${m.n} · ${m.c}`);
+  // ── 카테고리 선택칸 데이터 ─────────────────────
+  // 모델: 삼성폰·아이폰·태블릿·워치·노트북으로 묶음(모델 관리와 같은 묶음)
+  const modelGroups = () => {
+    const by = {};
+    DB.modelCatalog().forEach(m => { const g = DB.modelGroupOf(m); (by[g] ||= []).push({ v: `${m.n} · ${m.c}`, t: m.n, sub: m.c }); });
+    return DB.MODEL_GROUPS.filter(g => by[g.key]).map(g => ({ label: g.label, items: by[g.key].sort((a, b) => a.t.localeCompare(b.t, 'ko', { numeric: true })) }));
+  };
+  // 요금제: 전략 요금제(포인트) → 5G 일반 → 프리미엄 팩 → 키즈·청소년 → 유쓰 → 시니어 → 복지 → 그동안 입력한 요금제
+  const wonM = n => n ? `월 ${Number(n).toLocaleString('ko-KR')}원` : '';
+  const planGroups = list => {
+    const out = [{ label: '전략 요금제 (포인트)', items: C.PT_PLANS.map(x => ({ v: x.n, t: x.n, pt: x.p })) }];
+    const seg = { '5G 일반': [], '5G 프리미엄 팩': [], '5G 키즈·청소년': [], '5G 유쓰(청년)': [], '5G 시니어': [], '5G 복지': [] };
+    const seen = new Set(out[0].items.map(i => i.v));
+    (window.LG_PLANS || []).forEach(g => (g.items || []).forEach(p => {
+      if (seen.has(p.n)) return; seen.add(p.n);
+      const key = /복지/.test(g.g + p.n) ? '5G 복지' : /프리미엄/.test(g.g) ? '5G 프리미엄 팩' : /키즈|청소년/.test(p.n) ? '5G 키즈·청소년'
+        : /유쓰/.test(p.n) ? '5G 유쓰(청년)' : /시니어/.test(p.n) ? '5G 시니어' : '5G 일반';
+      seg[key].push({ v: p.n, t: p.n, sub: wonM(p.f), f: p.f || 0 });
+    }));
+    Object.entries(seg).forEach(([label, items]) => items.length && out.push({ label, items: items.sort((a, b) => a.f - b.f || a.t.localeCompare(b.t, 'ko', { numeric: true })) }));
+    const past = [...new Set(list.flatMap(s => [s.data.plan, s.data.plan3, s.data.plan6]).filter(Boolean))].filter(n => !seen.has(n)).sort();
+    if (past.length) out.push({ label: '그동안 입력한 요금제', items: past.map(n => ({ v: n, t: n })) });
+    return out;
+  };
+  const pickHtml = (f, val, req, ph) => `<div class="pick" data-pick="${f.type}"><input type="text" name="${f.k}" value="${esc(val)}" autocomplete="off" placeholder="${ph}"${req}><button type="button" class="pk-tog" data-pktog aria-label="목록 열기">▾</button><div class="pk-pop" hidden><div class="pk-tabs"></div><div class="pk-list"></div></div></div>`;
+  // 선택칸 동작: 탭하면 카테고리 버튼 + 묶음별 목록, 글자를 치면 전체에서 검색, 목록에 없으면 친 그대로 저장
+  function bindPick(w, groups) {
+    const inp = $('input', w), pop = $('.pk-pop', w), tabs = $('.pk-tabs', w), lst = $('.pk-list', w);
+    let cat = -1;
+    const draw = () => {
+      const q = inp.dataset.typed === '1' ? inp.value.trim().toLowerCase() : '';
+      tabs.innerHTML = `<button type="button" data-cat="-1" class="${cat < 0 ? 'on' : ''}">전체</button>` +
+        groups.map((g, i) => `<button type="button" data-cat="${i}" class="${cat === i ? 'on' : ''}">${esc(g.label)} <em>${g.items.length}</em></button>`).join('');
+      let html = '', n = 0;
+      groups.forEach((g, i) => {
+        if (!q && cat >= 0 && cat !== i) return;
+        const its = g.items.filter(it => !q || it.t.toLowerCase().includes(q) || (it.sub || '').toLowerCase().includes(q));
+        if (!its.length) return;
+        n += its.length;
+        html += `<div class="pk-gh">${esc(g.label)}</div>` + its.map(it => `<button type="button" class="pk-it${it.v === inp.value ? ' on' : ''}" data-v="${esc(it.v)}"><b>${esc(it.t)}</b>${it.pt != null ? `<em class="mpt">+${it.pt}p</em>` : ''}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</button>`).join('');
+      });
+      lst.innerHTML = n ? html : `<div class="pk-none">목록에 없음 · 입력한 그대로 저장됩니다</div>`;
+      tabs.hidden = !!q;
+    };
+    const open = () => { pop.hidden = false; draw(); };
+    inp.addEventListener('focus', () => { inp.dataset.typed = ''; open(); });
+    inp.addEventListener('input', () => { inp.dataset.typed = '1'; open(); lst.scrollTop = 0; });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); pop.hidden = true; } });
+    $('[data-pktog]', w).onclick = () => { if (pop.hidden) { inp.dataset.typed = ''; open(); } else pop.hidden = true; };
+    tabs.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; cat = +b.dataset.cat; draw(); lst.scrollTop = 0; });
+    lst.addEventListener('click', e => {
+      const b = e.target.closest('[data-v]'); if (!b) return;
+      inp.value = b.dataset.v; inp.dataset.typed = ''; pop.hidden = true;
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    document.addEventListener('mousedown', e => { if (!w.contains(e.target)) pop.hidden = true; });
+  }
   const PROMISE_QUICK = ['부가서비스 삭제', '요금제 변경', '사은품 지급', '대납 지급'];
   const promiseRow = (p = {}) => `<div class="prow"><input type="date" value="${esc(p.date || '')}"><input type="text" value="${esc(p.what || '')}" placeholder="약속 내용 (예: 부가서비스 삭제)"><button type="button" class="icon-btn" data-prm-del aria-label="이 약속 지우기">${icon('x', 16)}</button></div>`;
 
@@ -62,8 +113,8 @@
             <div class="mnone" data-mnone hidden>목록에 없음 · ‘직접 추가’를 누르세요</div>
           </div></div></div>`;
       }
-      case 'plan': inp = `<input type="text" name="${f.k}" value="${esc(val)}" list="dl-plans" placeholder="요금제 이름"${req}>${f.after ? `<small class="due" data-after="${f.after}"></small>` : ''}`; break;
-      case 'model': inp = `<input type="text" name="${f.k}" value="${esc(val)}" list="dl-models" placeholder="모델명·모델코드로 검색 · 목록에 없으면 직접 입력"${req}>`; break;
+      case 'plan': inp = `${pickHtml(f, val, req, '탭해서 종류별로 고르기 · 검색도 됩니다')}${f.after ? `<small class="due" data-after="${f.after}"></small>` : ''}`; break;
+      case 'model': inp = pickHtml(f, val, req, '탭해서 삼성·아이폰별로 고르기 · 검색도 됩니다'); break;
       case 'promises': {
         const cur = Array.isArray(val) ? val : [];
         return `<div class="fld wide"><span>${esc(f.label)}</span><div class="prms" data-prms="${f.k}">${cur.map(promiseRow).join('')}</div>
@@ -97,17 +148,20 @@
     const r = rec || { status: mod.statuses ? mod.statuses[0] : '', ref_date: DB.today(), data: { ...preset } };
     const saleList = (mod.fields || []).some(f => f.type === 'sale') ? await sales(true) : [];
     const val = f => f.k === 'ref_date' ? r.ref_date : r.data[f.k];
+    const pickData = {
+      model: (mod.fields || []).some(f => f.type === 'model') ? modelGroups() : [],
+      plan: (mod.fields || []).some(f => f.type === 'plan') ? planGroups(await sales()) : [],
+    };
     const box = drawer((rec ? '수정 · ' : '새로 등록 · ') + mod.title, `
       <form class="form" id="rec-form">
         ${mod.desc ? `<p class="hint">${esc(mod.desc)}</p>` : ''}
         <div class="grid">${mod.fields.map(f => fieldHtml(f, val(f), saleList)).join('')}</div>
-        ${mod.fields.some(f => f.type === 'plan') ? `<datalist id="dl-plans">${planList(await sales()).map(p => `<option value="${esc(p)}">`).join('')}</datalist>` : ''}
-        ${mod.fields.some(f => f.type === 'model') ? `<datalist id="dl-models">${modelOptions().map(m => `<option value="${esc(m)}">`).join('')}</datalist>` : ''}
         ${rec && canChange(mod, rec) ? `<label class="fld"><span>상태</span><select name="_status">${mod.statuses.map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : ''}
         ${mod.id === 'crm' ? `<div class="pt-bar" id="pt-bar"></div>` : ''}
         <div class="row-btns sticky"><button type="button" class="btn" data-close2>취소</button><button class="btn primary">${rec ? '저장' : '등록'}</button></div>
       </form>`, { wide: true });
     bindSign(box);
+    $$('.pick', box).forEach(w => bindPick(w, pickData[w.dataset.pick] || []));
     $$('[data-money]', box).forEach(i => i.addEventListener('input', () => { const n = i.value.replace(/[^\d-]/g, ''); i.value = n ? Number(n).toLocaleString('ko-KR') : ''; }));
     $('[data-close2]', box).onclick = closeDrawer;
     // 적립 포인트 실시간 합계(판매 입력 화면)

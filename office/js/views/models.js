@@ -4,25 +4,20 @@
   const C = window.CFG;
   const { esc, $, $$, icon, badge, toast, drawer, closeDrawer, confirmBox } = UI;
 
-  const KIND = { '5g-phone': '5G폰', '4g-phone': '4G폰', tablet: '태블릿', watch: '워치', notebook: '노트북', custom: '직접추가' };
-  const MAKER = { samsung: '삼성', apple: '애플', etc: '기타', custom: '직접추가' };
+  const KIND = { '5g-phone': '5G폰', '4g-phone': '4G폰', phone: '휴대폰', tablet: '태블릿', watch: '워치', notebook: '노트북', custom: '미지정' };
+  const MAKER = { samsung: '삼성', apple: '애플', etc: '기타', custom: '미지정' };
+  const MAKER_PICK = [['samsung', '삼성'], ['apple', '애플'], ['etc', '기타']];
+  const KIND_PICK = [['phone', '휴대폰'], ['tablet', '태블릿'], ['watch', '워치'], ['notebook', '노트북']];
   const kindLabel = k => KIND[k] || k || '기타';
   const makerLabel = m => MAKER[m] || m || '기타';
 
-  // 삼성폰·아이폰·태블릿·워치·노트북으로 묶어서 보여줌(매장에서 고르는 순서)
-  const GROUPS = [
-    { key: 'samsung-phone', label: '삼성폰', test: m => (m.k === '5g-phone' || m.k === '4g-phone') && m.m === 'samsung' },
-    { key: 'iphone', label: '아이폰', test: m => m.k === '5g-phone' && m.m === 'apple' },
-    { key: 'tablet', label: '태블릿', test: m => m.k === 'tablet' },
-    { key: 'watch', label: '워치', test: m => m.k === 'watch' },
-    { key: 'notebook', label: '노트북', test: m => m.k === 'notebook' },
-    { key: 'custom', label: '직접 추가', test: m => m.custom },
-    { key: 'etc', label: '기타', test: () => true },
-  ];
-  const groupOf = m => (GROUPS.find(g => g.test(m)) || GROUPS[GROUPS.length - 1]).key;
+  // 삼성폰·아이폰·태블릿·워치·노트북으로 묶어서 보여줌(판매 입력 선택칸과 같은 묶음)
+  const GROUPS = DB.MODEL_GROUPS;
+  const groupOf = m => DB.modelGroupOf(m);
   const groupLabel = k => (GROUPS.find(g => g.key === k) || {}).label || '기타';
   const gIdx = k => GROUPS.findIndex(g => g.key === k);
   const makerOrder = { samsung: 0, apple: 1, etc: 2, custom: 3 };
+  const pickSel = (f, code, opts, cur) => `<select class="md-sel" data-setf="${f}" data-code="${esc(code)}">${opts.some(([v]) => v === cur) ? '' : '<option value="" selected>미지정</option>'}${opts.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 
   VIEWS.models = async (el) => {
     if (!DB.isFull()) { el.innerHTML = '<p class="hint">이 화면은 대표·관리자만 볼 수 있습니다.</p>'; return; }
@@ -32,7 +27,7 @@
     const build = () => {
       const ov = DB.modelOverrides(), hidden = new Set(ov.hidden || []);
       const base = (window.LG_MODELS || []).map(m => ({ ...m, hidden: hidden.has(m.c), custom: false }));
-      const added = (ov.added || []).map(a => ({ c: a.c, n: a.n, k: 'custom', m: 'custom', hidden: hidden.has(a.c), custom: true }));
+      const added = (ov.added || []).map(a => ({ c: a.c, n: a.n, k: a.k || 'custom', m: a.m || 'custom', hidden: hidden.has(a.c), custom: true }));
       return [...added, ...base];
     };
 
@@ -64,8 +59,8 @@
         <tr class="${m.hidden ? 'md-off' : ''}">
           <td data-l="모델명">${esc(m.n)}${m.custom ? ' <span class="badge">직접추가</span>' : ''}</td>
           <td data-l="모델코드"><code>${esc(m.c)}</code></td>
-          <td data-l="종류">${esc(kindLabel(m.k))}</td>
-          <td data-l="제조사">${esc(makerLabel(m.m))}</td>
+          <td data-l="종류">${m.custom ? pickSel('k', m.c, KIND_PICK, m.k) : esc(kindLabel(m.k))}</td>
+          <td data-l="제조사">${m.custom ? pickSel('m', m.c, MAKER_PICK, m.m) : esc(makerLabel(m.m))}</td>
           <td data-l="상태">${m.hidden ? '<span class="badge red">숨김</span>' : '<span class="badge green">보임</span>'}</td>
           <td data-l="" class="md-act">
             ${m.hidden
@@ -88,6 +83,12 @@
         await DB.saveModelOverrides({ hidden: (ov.hidden || []).filter(c => c !== b.dataset.show), added: ov.added || [] });
         toast('다시 보이게 했습니다', 'ok'); render();
       });
+      // 직접 추가한 모델은 제조사·종류를 목록에서 바로 바꿀 수 있음
+      $$('[data-setf]', el).forEach(sl => sl.onchange = async () => {
+        const ov = DB.modelOverrides(), f = sl.dataset.setf, c = sl.dataset.code;
+        await DB.saveModelOverrides({ hidden: ov.hidden || [], added: (ov.added || []).map(a => a.c === c ? { ...a, [f]: sl.value } : a) });
+        toast(f === 'm' ? '제조사를 바꿨습니다' : '종류를 바꿨습니다', 'ok'); render();
+      });
       // 직접 추가한 모델만 완전 삭제
       $$('[data-del]', el).forEach(b => b.onclick = async () => {
         if (!(await confirmBox('직접 추가한 이 모델을 목록에서 지웁니다.', '삭제'))) return;
@@ -101,8 +102,10 @@
     const openAdd = () => {
       const box = drawer('모델 직접 추가', `
         <form class="form" id="md-add">
-          <p class="hint">목록에 없는 모델을 직접 넣습니다. 모델명과 모델코드를 적어 주세요. 추가하면 판매 입력 검색에 바로 나옵니다.</p>
+          <p class="hint">목록에 없는 모델을 직접 넣습니다. 제조사(삼성·애플·기타)와 종류를 고르고 모델명·모델코드를 적어 주세요. 추가하면 판매 입력 검색에 바로 나옵니다.</p>
           <div class="grid">
+            <label class="fld"><span>제조사 <i class="req">*</i></span><select name="m" required><option value="">선택</option>${MAKER_PICK.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
+            <label class="fld"><span>종류 <i class="req">*</i></span><select name="k" required>${KIND_PICK.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
             <label class="fld wide"><span>모델명 <i class="req">*</i></span><input name="n" required placeholder="예: 갤럭시 Z Fold8 2TB"></label>
             <label class="fld wide"><span>모델코드 <i class="req">*</i></span><input name="c" required placeholder="예: SM-F971N2TB"></label>
           </div>
@@ -111,11 +114,11 @@
       $('[data-x]', box).onclick = closeDrawer;
       $('#md-add', box).onsubmit = async e => {
         e.preventDefault();
-        const n = e.target.n.value.trim(), c = e.target.c.value.trim();
-        if (!n || !c) return;
+        const n = e.target.n.value.trim(), c = e.target.c.value.trim(), mk = e.target.m.value, kd = e.target.k.value;
+        if (!n || !c || !mk) { toast('제조사·모델명·모델코드를 모두 넣어 주세요', 'bad'); return; }
         const ov = DB.modelOverrides();
         if ((window.LG_MODELS || []).some(m => m.c === c) || (ov.added || []).some(a => a.c === c)) { toast('이미 있는 모델코드입니다', 'bad'); return; }
-        await DB.saveModelOverrides({ hidden: (ov.hidden || []).filter(x => x !== c), added: [...(ov.added || []), { c, n }] });
+        await DB.saveModelOverrides({ hidden: (ov.hidden || []).filter(x => x !== c), added: [...(ov.added || []), { c, n, m: mk, k: kd }] });
         closeDrawer(); toast('추가했습니다', 'ok'); render();
       };
     };
