@@ -17,13 +17,14 @@ window.CFG = (() => {
     admin:    { name: '관리자', desc: '전 매장·전체 메뉴·관리 설정' },
     director: { name: '이사',   desc: '전 매장 열람·승인' },
     manager:  { name: '팀장',   desc: '내 지역 매장 열람·승인' },
-    store:    { name: '점장',   desc: '내 매장 열람·승인' },
+    store:    { name: '점장',   desc: '내 매장 열람' },
     staff:    { name: '판매사', desc: '내 건만 등록·열람' }
   };
   // 메뉴 기본 노출 묶음 — 관리자가 '직원·권한 > 메뉴별 권한'에서 역할별로 켜고 끌 수 있음
   const R_ALL   = ['ceo', 'admin', 'director', 'manager', 'store', 'staff']; // 전원
   const R_MGR   = ['ceo', 'admin', 'director', 'manager', 'store'];          // 승인·관리급(판매사 제외)
   const R_ADMIN = ['ceo', 'admin'];                                          // 대표·관리자만
+  const R_APPR  = ['ceo', 'admin', 'director', 'manager'];                    // 승인함(12/1 팀장 이상)
 
   // 매장 (11/30 네이버 스마트플레이스 상호 기준) — IP 허용 목록은 관리 > 매장·IP에서 입력
   const STORES = [
@@ -250,7 +251,7 @@ window.CFG = (() => {
     // 결재(소통으로 합침) — 업무요청·승인함
     { id: 'request', group: '소통', title: '업무요청', icon: 'inbox', view: 'records', kind: 'request', launch: true,
       roles: R_ALL, write: R_ALL, scope: 'own',
-      desc: '대납 승인·개통 취소처럼 승인이 필요한 일을 요청. 점장·팀장·관리자가 승인함에서 처리.',
+      desc: '대납 승인·개통 취소처럼 승인이 필요한 일을 요청. 팀장·이사·관리자가 승인함에서 처리.',
       statuses: ['승인 대기','승인','반려'],
       fields: [
         F('cat','요청 종류','select',{opts:['대납 승인','개통 취소','단가 예외','재고 이동','기타'],req:1}),
@@ -259,7 +260,7 @@ window.CFG = (() => {
       ],
       cols: ['created','cat','title','amount','_owner','_store','status'], approver: true },
 
-    { id: 'approvals', group: '소통', title: '승인함', icon: 'check', view: 'approvals', launch: true, roles: R_MGR },
+    { id: 'approvals', group: '소통', title: '승인함', icon: 'check', view: 'approvals', launch: true, roles: R_APPR },
 
     { id: 'bot', group: '소통', title: '카톡 명령어', icon: 'chat', view: 'bot', roles: R_ADMIN },
 

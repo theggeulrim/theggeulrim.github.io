@@ -21,7 +21,7 @@ window.DB = (() => {
   // 권한 묶음 — 대표·관리자는 전체 통과, 이사는 전 매장 열람·승인
   const FULL = ['ceo', 'admin'];               // 전체 통과(관리 설정 포함)
   const SEE_ALL = ['ceo', 'admin', 'director']; // 전 매장 데이터 열람
-  const APPROVERS = ['ceo', 'admin', 'director', 'manager', 'store']; // 승인 가능
+  const APPROVERS = ['ceo', 'admin', 'director', 'manager']; // 승인 가능(12/1 점장 제외 — 팀장 이상만)
 
   // 메뉴 권한: 관리자가 '직원·권한'에서 바꾼 값이 있으면 그걸, 없으면 config 기본값
   function canSee(mod, role = me && me.role) {
