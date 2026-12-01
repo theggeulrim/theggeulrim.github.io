@@ -9,9 +9,24 @@
   const kindLabel = k => KIND[k] || k || '기타';
   const makerLabel = m => MAKER[m] || m || '기타';
 
+  // 삼성폰·아이폰·태블릿·워치·노트북으로 묶어서 보여줌(매장에서 고르는 순서)
+  const GROUPS = [
+    { key: 'samsung-phone', label: '삼성폰', test: m => (m.k === '5g-phone' || m.k === '4g-phone') && m.m === 'samsung' },
+    { key: 'iphone', label: '아이폰', test: m => m.k === '5g-phone' && m.m === 'apple' },
+    { key: 'tablet', label: '태블릿', test: m => m.k === 'tablet' },
+    { key: 'watch', label: '워치', test: m => m.k === 'watch' },
+    { key: 'notebook', label: '노트북', test: m => m.k === 'notebook' },
+    { key: 'custom', label: '직접 추가', test: m => m.custom },
+    { key: 'etc', label: '기타', test: () => true },
+  ];
+  const groupOf = m => (GROUPS.find(g => g.test(m)) || GROUPS[GROUPS.length - 1]).key;
+  const groupLabel = k => (GROUPS.find(g => g.key === k) || {}).label || '기타';
+  const gIdx = k => GROUPS.findIndex(g => g.key === k);
+  const makerOrder = { samsung: 0, apple: 1, etc: 2, custom: 3 };
+
   VIEWS.models = async (el) => {
     if (!DB.isFull()) { el.innerHTML = '<p class="hint">이 화면은 대표·관리자만 볼 수 있습니다.</p>'; return; }
-    const st = (VIEWS.models.state ||= { q: '', kind: '', show: '' });
+    const st = (VIEWS.models.state ||= { q: '', group: '', show: '' });
 
     // 기본 목록(catalog.js) + 관리자가 직접 추가한 모델을 합쳐, 숨김 여부와 함께 보여줌
     const build = () => {
@@ -25,13 +40,27 @@
       const all = build();
       const q = st.q.trim().toLowerCase();
       const list = all.filter(m =>
-        (!st.kind || m.k === st.kind) &&
+        (!st.group || groupOf(m) === st.group) &&
         (!st.show || (st.show === 'on' ? !m.hidden : m.hidden)) &&
         (!q || m.n.toLowerCase().includes(q) || m.c.toLowerCase().includes(q)));
+      // 그룹 순서 → 제조사 → 이름 순으로 정렬(태블릿·워치는 삼성이 먼저, 애플이 나중)
+      list.sort((a, b) =>
+        gIdx(groupOf(a)) - gIdx(groupOf(b)) ||
+        (makerOrder[a.m] ?? 9) - (makerOrder[b.m] ?? 9) ||
+        a.n.localeCompare(b.n, 'ko'));
       const onCnt = all.filter(m => !m.hidden).length;
+      const grpCnt = {}; list.forEach(m => { const g = groupOf(m); grpCnt[g] = (grpCnt[g] || 0) + 1; });
 
       $('#md-sum', el).innerHTML = `보이는 모델 <b>${onCnt}</b>개 · 숨김 <b>${all.length - onCnt}</b>개 · 전체 ${all.length}개 · 아래 목록 ${list.length}개`;
-      $('#md-body', el).innerHTML = list.length ? list.map(m => `
+
+      let rows = '', curG = '';
+      for (const m of list) {
+        const gk = groupOf(m);
+        if (gk !== curG) {
+          curG = gk;
+          rows += `<tr class="md-grp"><td colspan="6">${esc(groupLabel(gk))} <span class="muted">${grpCnt[gk]}개</span></td></tr>`;
+        }
+        rows += `
         <tr class="${m.hidden ? 'md-off' : ''}">
           <td data-l="모델명">${esc(m.n)}${m.custom ? ' <span class="badge">직접추가</span>' : ''}</td>
           <td data-l="모델코드"><code>${esc(m.c)}</code></td>
@@ -44,8 +73,9 @@
               : `<button class="btn sm" data-hide="${esc(m.c)}">숨기기</button>`}
             ${m.custom ? `<button class="btn sm danger" data-del="${esc(m.c)}">삭제</button>` : ''}
           </td>
-        </tr>`).join('')
-        : '<tr><td colspan="6" class="empty">조건에 맞는 모델이 없습니다</td></tr>';
+        </tr>`;
+      }
+      $('#md-body', el).innerHTML = list.length ? rows : '<tr><td colspan="6" class="empty">조건에 맞는 모델이 없습니다</td></tr>';
 
       // 숨기기 = 판매 입력 검색에서 안 보이게(삭제 효과). 되살리기 = 다시 보이게
       $$('[data-hide]', el).forEach(b => b.onclick = async () => {
@@ -65,7 +95,6 @@
         await DB.saveModelOverrides({ hidden: (ov.hidden || []).filter(c => c !== b.dataset.del), added: (ov.added || []).filter(a => a.c !== b.dataset.del) });
         toast('삭제했습니다', 'ok'); render();
       });
-      $$('#md-body tr', el).forEach(() => {});
     };
 
     // 모델 직접 추가 화면
@@ -91,12 +120,18 @@
       };
     };
 
+    // 필터에 보여줄 그룹(실제로 모델이 있는 것만)
+    const present = (() => {
+      const set = new Set(build().map(groupOf));
+      return GROUPS.filter(g => set.has(g.key));
+    })();
+
     el.innerHTML = `
-      <div class="view-head"><p class="hint">판매 입력에서 고르는 모델 목록입니다. 필요 없는 모델은 <b>숨기기</b>로 빼고, 목록에 없는 모델은 <b>직접 추가</b>로 넣으세요. (LG 기본 목록은 그대로 두고 위에 얹어서 저장됩니다)</p>
+      <div class="view-head"><p class="hint">판매 입력에서 고르는 모델 목록입니다. 삼성폰·아이폰·태블릿·워치별로 묶여 있습니다. 필요 없는 모델은 <b>숨기기</b>로 빼고, 목록에 없는 모델은 <b>직접 추가</b>로 넣으세요. (LG 기본 목록은 그대로 두고 위에 얹어서 저장됩니다)</p>
         <button class="btn primary" id="md-new">${icon('plus', 16)} 모델 직접 추가</button></div>
       <div class="filters">
         <label class="search">${icon('search', 16)}<input id="md-q" placeholder="모델명·모델코드 검색" value="${esc(st.q)}"></label>
-        <select id="md-kind"><option value="">종류 전체</option>${Object.entries(KIND).map(([k, v]) => `<option value="${k}" ${st.kind === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+        <select id="md-group"><option value="">전체 종류</option>${present.map(g => `<option value="${g.key}" ${st.group === g.key ? 'selected' : ''}>${esc(g.label)}</option>`).join('')}</select>
         <select id="md-show"><option value="">보임·숨김 전체</option><option value="on" ${st.show === 'on' ? 'selected' : ''}>보이는 것만</option><option value="off" ${st.show === 'off' ? 'selected' : ''}>숨긴 것만</option></select>
       </div>
       <div class="sum" id="md-sum"></div>
@@ -104,7 +139,7 @@
 
     $('#md-new', el).onclick = openAdd;
     $('#md-q', el).addEventListener('input', e => { st.q = e.target.value; render(); });
-    $('#md-kind', el).addEventListener('change', e => { st.kind = e.target.value; render(); });
+    $('#md-group', el).addEventListener('change', e => { st.group = e.target.value; render(); });
     $('#md-show', el).addEventListener('change', e => { st.show = e.target.value; render(); });
     render();
   };
