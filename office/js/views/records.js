@@ -242,7 +242,10 @@
             if (el.files[0]) {
               // 익시오 캡처는 올리기 전에 기기 안에서 글자를 읽어 둠(번호·날짜·통화시간 대조용)
               if (mod.id === 'ob' && f.k === 'cap' && VIEWS._obOcr) { btn.textContent = '캡처 글자 읽는 중…'; data.cap_ocr = await VIEWS._obOcr(el.files[0]); btn.textContent = '저장 중…'; }
-              data[f.k] = await DB.upload(el.files[0]);
+              let file = el.files[0];
+              // 녹취: 아이폰 에이닷 녹음처럼 형식 표시가 없는 파일은 m4a 녹음으로 보고 올림(재생되게)
+              if (f.k === 'rec' && !file.type) file = new File([file], /\.[a-z0-9]{2,5}$/i.test(file.name) ? file.name : file.name + '.m4a', { type: 'audio/mp4' });
+              data[f.k] = await DB.upload(file);
             }
           }
           else if (f.type === 'check') data[f.k] = el.checked;
