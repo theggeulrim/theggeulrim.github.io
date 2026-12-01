@@ -61,7 +61,7 @@
         <h4>${icon('sparkles', 16)} AI 판정 ${ai ? badge(ai.verdict) : '<span class="badge amber">분석 대기</span>'}</h4>
         ${ai ? `<ul class="ob-reasons">${ai.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
           <small class="muted">${esc(ai.by)} · ${esc((ai.at || '').slice(0, 16).replace('T', ' '))}</small>` : '<p class="muted">아직 분석하지 않았습니다.</p>'}
-        <p class="muted ob-note">※ 지금은 녹취 파일 첨부·중복·상담 내용 입력을 기준으로 1차 자동 판정합니다. 녹취 음성 자체(STT) 분석은 서버 연동 후 적용되며, 최종 인정은 점장·관리자가 확인합니다.</p>
+        <p class="muted ob-note">※ 지금은 녹취 파일 첨부·중복·상담 내용 입력을 기준으로 1차 자동 판정합니다. 녹취 음성 자체(STT) 분석은 서버 연동 후 적용되며, 최종 인정은 팀장·관리자가 확인합니다.</p>
         <div class="ob-acts">${canAI ? `<button class="btn sm" data-ai>AI 다시 분석</button>` : ''}
           ${canOv ? ['정상오비', '비정상오비'].filter(s => s !== r.status).map(s => `<button class="btn sm" data-ov="${s}">${esc(s)}(으)로 수동 변경</button>`).join('') : ''}</div>
       </div>

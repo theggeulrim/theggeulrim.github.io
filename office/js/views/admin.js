@@ -13,7 +13,7 @@
     if (tab === 'perm') return permView(body);
     if (tab === 'order') return orderView(body);
 
-    body.innerHTML = `<div class="view-head"><p class="hint">권한: 대표·관리자(전체·관리 설정) · 이사(전 매장 열람·승인) · 팀장(내 지역) · 점장(내 매장) · 판매사(내 건만).
+    body.innerHTML = `<div class="view-head"><p class="hint">권한: 대표·관리자(전체·관리 설정) · 이사(전 매장 열람·승인) · 팀장(내 지역·승인) · 점장(내 매장 열람) · 판매사(내 건만).
       ${DB.mode === 'server' ? '직원이 처음 로그인하면 이름·매장만 골라 판매사로 바로 쓰게 되고, 여기서 권한·매장을 올려 주면 됩니다.' : ''}</p>
       ${DB.mode === 'demo' ? `<button class="btn primary" id="p-new">${icon('plus', 16)} 직원 추가</button>` : ''}</div>
       <div class="table-wrap"><table class="tbl"><thead><tr><th>이름</th><th>권한</th><th>지역</th><th>매장</th><th>상태</th></tr></thead><tbody>
@@ -168,7 +168,7 @@
     ['/재고 모델명', '모델별 매장 재고 수량 (재고 현황 메뉴에서 읽음)', '준비 중'],
     ['/실적', '오늘·이번 달 개통 수, 매장 순위', '준비 중'],
     ['/공지', '최근 필독 공지 제목', '준비 중'],
-    ['/승인', '나에게 온 승인 대기 건수(점장·관리자)', '준비 중'],
+    ['/승인', '나에게 온 승인 대기 건수(팀장 이상)', '준비 중'],
     ['/알바몬', '알바몬 지원자 현황 안내', '준비 중 · 연결 방법 확인 필요'],
   ];
   VIEWS.bot = async (el) => {

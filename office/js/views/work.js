@@ -8,7 +8,7 @@
     const list = await VIEWS._pending();
     const groups = {};
     list.forEach(p => (groups[p.mod.id] ||= { mod: p.mod, items: [] }).items.push(p.r));
-    el.innerHTML = `<p class="hint">대납 승인·개통 취소·휴무·해피콜 확인·재고 실사 서명처럼 점장·관리자 확인이 필요한 건이 모입니다. 오래된 건부터 보입니다.</p>
+    el.innerHTML = `<p class="hint">대납 승인·개통 취소·휴무·해피콜 확인·재고 실사 서명처럼 팀장·이사·관리자 확인이 필요한 건이 모입니다. 오래된 건부터 보입니다.</p>
       ${list.length ? Object.values(groups).map(g => `
         <div class="card"><h3>${icon(g.mod.icon, 16)} ${esc(g.mod.title)} <b class="num">${g.items.length}</b></h3>
           ${g.items.map(r => {
