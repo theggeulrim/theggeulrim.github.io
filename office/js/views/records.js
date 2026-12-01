@@ -35,11 +35,11 @@
   const wonM = n => n ? `월 ${Number(n).toLocaleString('ko-KR')}원` : '';
   const planGroups = list => {
     const out = [{ label: '전략 요금제 (포인트)', items: C.PT_PLANS.map(x => ({ v: x.n, t: x.n, pt: x.p })) }];
-    const seg = { '5G 일반': [], '5G 프리미엄 팩': [], '5G 키즈·청소년': [], '5G 유쓰(청년)': [], '5G 시니어': [], '5G 복지': [], '2nd 디바이스(워치·태블릿)': [] };
+    const seg = { '5G 일반': [], '5G 프리미엄 팩': [], '5G 키즈·청소년': [], '5G 유쓰(청년)': [], '5G 시니어': [], '5G 복지': [], 'LTE 요금제': [], '2nd 디바이스(워치·태블릿)': [] };
     const seen = new Set(out[0].items.map(i => i.v));
     (window.LG_PLANS || []).forEach(g => (g.items || []).forEach(p => {
       if (seen.has(p.n)) return; seen.add(p.n);
-      const key = /2nd/.test(g.g) ? '2nd 디바이스(워치·태블릿)' : /복지/.test(g.g + p.n) ? '5G 복지' : /프리미엄/.test(g.g) ? '5G 프리미엄 팩' : /키즈|청소년/.test(p.n) ? '5G 키즈·청소년'
+      const key = /2nd/.test(g.g) ? '2nd 디바이스(워치·태블릿)' : /LTE/.test(g.g) ? 'LTE 요금제' : /복지/.test(g.g + p.n) ? '5G 복지' : /프리미엄/.test(g.g) ? '5G 프리미엄 팩' : /키즈|청소년/.test(p.n) ? '5G 키즈·청소년'
         : /유쓰/.test(p.n) ? '5G 유쓰(청년)' : /시니어/.test(p.n) ? '5G 시니어' : '5G 일반';
       seg[key].push({ v: p.n, t: p.n, sub: wonM(p.f), f: p.f || 0 });
     }));

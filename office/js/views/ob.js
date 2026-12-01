@@ -243,9 +243,9 @@
         <div class="bar"><i style="width:${p.obSuccess / rmax * 100}%"></i></div><b>${p.obSuccess}</b></div>`).join('')
         + '<small class="muted">막대: 성공건 · 성공건 뒤 숫자가 이번 달 누적</small>' : '<p class="muted">아직 성공건이 없습니다</p>'}</div>`;
 
-    // 전 직원 일 5건 현황(점장·관리자) — 등록/인정/성공/부족분(일 5건 기준, 활동한 날 기준)
+    // 전 직원 일 5건 현황(팀장 이상) — 등록/인정/성공/부족분(일 5건 기준, 활동한 날 기준)
     let teamCard = '';
-    if (me.role !== 'staff') {
+    if (DB.canApprove()) { // 팀장 이상만(12/1 점장 제외)
       const team = [...perf].filter(p => p.obTotal > 0 || p.region === me.region || DB.seesAll())
         .sort((a, b) => b.obOk - a.obOk);
       // 근무일마다 (5 − 인정) 합산 — 등록 0건인 날도 5건 부족으로 셈
