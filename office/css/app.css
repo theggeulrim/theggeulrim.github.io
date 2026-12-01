@@ -426,3 +426,52 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
 /* 모델 관리 그룹 머리줄(삼성폰·아이폰·태블릿·워치별) */
 .tbl .md-grp td{background:var(--bg);font-weight:700;color:var(--sub);padding:7px 10px;border-top:2px solid var(--line)}
 .tbl .md-grp .muted{font-weight:500;margin-left:4px}
+
+/* ── 배틀현황 ───────────────────────────────── */
+.bt-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.bt-head h2{margin:0;font-size:19px}
+.bt-head .muted{margin:3px 0 0;font-size:13px}
+.bt-dday{background:var(--ink);color:#fff;font-weight:800;font-size:15px;padding:6px 12px;border-radius:999px;white-space:nowrap}
+.bt-teams{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.bt-teams{grid-template-columns:1fr}}
+.bt-team{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.bt-team.lead{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber-l) inset}
+.bt-team-top{display:flex;align-items:center;gap:10px}
+.bt-team-top b{font-size:17px}
+.bt-rank{width:28px;height:28px;flex:none;display:grid;place-items:center;background:var(--gray-l);border-radius:8px;font-weight:800;font-size:15px}
+.bt-score{margin-left:auto;font-size:26px;font-weight:800;color:var(--blue)}
+.bt-score em{font-size:14px;font-weight:600;color:var(--sub);margin-left:2px;font-style:normal}
+.bt-team-sub{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin:8px 0 6px}
+.bt-team-sub .done{color:var(--green);font-weight:700}
+.bt-bar{height:8px;background:var(--gray-l);border-radius:999px;overflow:hidden;margin-bottom:12px}
+.bt-bar>i{display:block;height:100%;background:var(--blue);border-radius:999px}
+.bt-stores{width:100%;border-collapse:collapse;font-size:13px}
+.bt-stores th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+.bt-stores th:nth-child(2),.bt-stores td:nth-child(2){text-align:center;width:48px}
+.bt-stores th:nth-child(3),.bt-stores td:nth-child(3){text-align:center;width:66px}
+.bt-stores td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.bt-stores td:nth-child(2) b{color:var(--blue);font-size:14px}
+.bt-stores td:nth-child(4){display:flex;align-items:center;gap:6px}
+.bt-mini{flex:1;height:6px;background:var(--gray-l);border-radius:999px;overflow:hidden;min-width:40px}
+.bt-mini>i{display:block;height:100%;background:var(--green);border-radius:999px}
+.bt-stores td:nth-child(4) small{color:var(--muted);width:34px;text-align:right}
+.bt-legend{margin-top:14px;font-size:13px;color:var(--sub);line-height:1.9}
+.bt-legend b{color:var(--ink);margin-right:6px}
+.bt-legend .tag1,.bt-legend .tag2{display:inline-block;font-weight:700;font-size:12px;padding:1px 8px;border-radius:999px;margin:0 4px}
+.bt-legend .tag1{background:var(--blue-l);color:var(--blue)}
+.bt-legend .tag2{background:var(--amber-l);color:var(--amber)}
+
+/* 홈 배틀 요약 카드 */
+.battle-home{display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;text-decoration:none;color:inherit}
+.battle-home:hover{border-color:var(--blue)}
+.bh-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.bh-top h3{margin:0;font-size:15px;display:flex;align-items:center;gap:6px}
+.bh-dday{background:var(--ink);color:#fff;font-weight:800;font-size:12px;padding:3px 10px;border-radius:999px}
+.bh-teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.bh-teams{grid-template-columns:1fr}}
+.bh-team{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:10px 12px}
+.bh-team.lead{background:var(--amber-l)}
+.bh-name{font-weight:700;font-size:14px}
+.bh-score{margin-left:auto;font-size:20px;font-weight:800;color:var(--blue)}
+.bh-score em{font-size:12px;font-weight:600;color:var(--sub);font-style:normal;margin-left:1px}
+.bh-remain{font-size:12px;color:var(--sub);white-space:nowrap}
