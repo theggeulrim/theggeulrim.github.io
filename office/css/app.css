@@ -262,9 +262,9 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
 .todo-btns{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
 .me-tag{color:var(--blue)}
 .cal-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}.cal-head b{flex:1;text-align:center}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .cal-w{font-size:11px;color:var(--muted);text-align:center;padding:2px 0}
-.cal-d{aspect-ratio:1/1;border:1px solid var(--line);border-radius:8px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:0;font-size:12px}
+.cal-d{min-height:38px;border:1px solid var(--line);border-radius:8px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:0;font-size:12px}
 .cal-d.empty{border:0;background:none;cursor:default}.cal-d.sun span{color:var(--red)}
 .cal-d.today{border-color:var(--blue)}.cal-d.sel{background:var(--blue);color:#fff}.cal-d.sel span{color:#fff}
 .cal-d b{font-size:11px;background:var(--amber);color:#fff;border-radius:9px;padding:0 5px;line-height:15px}
@@ -392,7 +392,7 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
 .sched-cal .cal-head{display:grid;grid-template-columns:repeat(7,1fr);background:var(--bg);border-bottom:1px solid var(--line)}
 .sched-cal .cal-head>div{padding:8px 6px;text-align:center;font-size:12px;font-weight:600;color:var(--sub)}
 .sched-cal .cal-head .sun{color:var(--red)}.sched-cal .cal-head .sat{color:var(--blue)}
-.sched-cal .cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.sched-cal .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .cal-cell{min-height:92px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:4px}
 .cal-cell:nth-child(7n){border-right:0}
 .cal-cell.empty{background:#fafbfc}
@@ -423,3 +423,6 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
   .cal-chips{display:none}
   .sched-month b{min-width:96px;font-size:15px}
 }
+/* 모델 관리 그룹 머리줄(삼성폰·아이폰·태블릿·워치별) */
+.tbl .md-grp td{background:var(--bg);font-weight:700;color:var(--sub);padding:7px 10px;border-top:2px solid var(--line)}
+.tbl .md-grp .muted{font-weight:500;margin-left:4px}
