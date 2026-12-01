@@ -411,7 +411,15 @@ window.DB = (() => {
       if (si.error) return { error: '계정은 만들었지만 자동 로그인에 실패했습니다. 관리자에게 문의하세요' };
     }
     const r = await selfRegister(name, storeId, code, phone);
-    if (r.error) r.error += ' · 아이디는 만들어졌으니 고친 뒤 같은 아이디·비밀번호로 다시 누르면 됩니다';
+    if (r.error) {
+      // 직원 등록 실패 → 방금 만든 로그인 계정을 지워 '반쪽 계정'이 남지 않게 함(같은 아이디로 다시 가입 가능)
+      //  서버 함수가 본인·미등록·1시간 이내·옛 실적관리 연결 없음일 때만 지움
+      let dropped = false;
+      try { const d = await sb.rpc('ggr_drop_orphan_self'); dropped = d.data === true; } catch (e) {}
+      try { await sb.auth.signOut(); } catch (e) {}
+      r.error += dropped ? ' · 고친 뒤 같은 아이디로 다시 누르면 됩니다'
+                         : ' · 아이디는 만들어졌으니 고친 뒤 같은 아이디·비밀번호로 다시 누르면 됩니다';
+    }
     return r;
   }
   async function saveStore(s) {
