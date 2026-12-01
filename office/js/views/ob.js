@@ -94,7 +94,13 @@
   // ── 메인 화면 ───────────────────────────────
   VIEWS.ob = async (el, m, sub) => {
     const me = DB.me, t = DB.today(), ym = t.slice(0, 7);
-    const [rows, perf] = await Promise.all([DB.list('ob'), DB.perf(ym)]);
+    const [rows, perf, leaves] = await Promise.all([DB.list('ob'), DB.perf(ym), DB.list('leave').catch(() => [])]);
+    // 이번 달 1일 ~ 오늘(근무일 판정용). 근무표 휴무(반차 제외)인 날은 목표에서 뺌
+    const monthDays = []; for (let d = ym + '-01'; d <= t; d = DB.addDays(d, 1)) monthDays.push(d);
+    const offSet = {}; (leaves || []).forEach(r => { if ((r.ref_date || '').slice(0, 7) !== ym) return;
+      if (String(r.data?.cat || '').includes('반차')) return;
+      const u = r.data?.uid || r.owner; (offSet[u] = offSet[u] || new Set()).add(r.ref_date); });
+    const workDays = uid => monthDays.filter(d => !(offSet[uid] && offSet[uid].has(d)));
     const mineP = perf.find(p => p.uid === me.uid) || { days: {}, obOk: 0, obSuccess: 0, obTotal: 0, obBad: 0 };
     const td = mineP.days[t] || { t: 0, ok: 0 };
     const shortT = Math.max(0, 5 - td.ok);
@@ -114,7 +120,8 @@
     if (me.role !== 'staff') {
       const team = [...perf].filter(p => p.obTotal > 0 || p.region === me.region || DB.seesAll())
         .sort((a, b) => b.obOk - a.obOk);
-      const shortOf = p => Object.values(p.days || {}).reduce((a, x) => a + Math.max(0, 5 - x.ok), 0);
+      // 근무일마다 (5 − 인정) 합산 — 등록 0건인 날도 5건 부족으로 셈
+      const shortOf = p => workDays(p.uid).reduce((a, d) => a + Math.max(0, 5 - ((p.days || {})[d]?.ok || 0)), 0);
       teamCard = `<div class="card wide-card"><h3>${icon('target', 16)} 전 직원 일 5건 현황 <small class="muted">이번 달</small></h3>
         <div class="table-wrap"><table class="tbl"><thead><tr><th>이름</th><th>매장</th><th>등록</th><th>인정</th><th>성공</th><th>부족분</th></tr></thead>
         <tbody>${team.map(p => { const s = shortOf(p);
@@ -122,11 +129,13 @@
             <td data-l="인정"><b>${p.obOk}</b></td><td data-l="성공">${p.obSuccess ? `<span class="badge green">${p.obSuccess}</span>` : 0}</td>
             <td data-l="부족분">${s ? `<span class="badge red">${s}건</span>` : '<span class="badge green">충족</span>'}</td></tr>`; }).join('')
           || '<tr><td colspan="6" class="empty">자료 없음</td></tr>'}</tbody></table></div>
-        <small class="muted">부족분 = 활동한 날마다 (5 − 인정 건수)를 더한 값 · 월말 정산 차감 참고용. 아예 등록이 없는 날은 별도 확인이 필요합니다.</small></div>`;
+        <small class="muted">부족분 = 이번 달 1일부터 오늘까지 근무일마다 (5 − 인정 건수)를 더한 값(등록 0건인 날은 5건) · 근무표 휴무일(반차 제외)은 뺌 · 월말 정산 차감 참고용</small></div>`;
     }
 
     // 내 일자별 현황(이번 달)
-    const myDays = Object.entries(mineP.days || {}).filter(([dkey]) => dkey.slice(0, 7) === ym).sort((a, b) => b[0].localeCompare(a[0]));
+    // 등록 없는 근무일도 0건·5건 미달로 보이게 근무일 전체 + 휴무일에 등록한 날
+    const myKeys = new Set([...workDays(me.uid), ...Object.keys(mineP.days || {}).filter(d => d.slice(0, 7) === ym)]);
+    const myDays = [...myKeys].map(d => [d, (mineP.days || {})[d] || { t: 0, ok: 0 }]).sort((a, b) => b[0].localeCompare(a[0]));
     const myDayCard = `<div class="card wide-card"><h3>${icon('calendar', 16)} 내 일자별 OB 현황 <small class="muted">이번 달</small></h3>
       <div class="table-wrap"><table class="tbl"><thead><tr><th>날짜</th><th>등록</th><th>인정(정상오비)</th><th>미달</th></tr></thead>
       <tbody>${myDays.length ? myDays.map(([dkey, v]) => { const s = Math.max(0, 5 - v.ok);
