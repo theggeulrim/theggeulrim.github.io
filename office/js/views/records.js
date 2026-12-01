@@ -25,7 +25,11 @@
 
   // ── 칸 하나 그리기(등록 화면) ─────────────────
   // 요금제 추천: 설정 목록 + 그동안 입력된 요금제
-  const planList = list => [...new Set([...C.PLANS, ...list.flatMap(s => [s.data.plan, s.data.plan3, s.data.plan6])].filter(Boolean))].sort();
+  // 요금제 검색 목록: 전략 요금제 + LG 전체 요금제 + 그동안 입력된 요금제
+  const lgPlanNames = () => (window.LG_PLANS || []).flatMap(g => (g.items || []).map(p => p.n));
+  const planList = list => [...new Set([...C.PLANS, ...lgPlanNames(), ...list.flatMap(s => [s.data.plan, s.data.plan3, s.data.plan6])].filter(Boolean))].sort();
+  // 모델 검색 목록: '모델명 · 모델코드' (이름·코드 둘 다로 검색 가능, 관리자가 손본 목록 반영)
+  const modelOptions = () => DB.modelCatalog().map(m => `${m.n} · ${m.c}`);
   const PROMISE_QUICK = ['부가서비스 삭제', '요금제 변경', '사은품 지급', '대납 지급'];
   const promiseRow = (p = {}) => `<div class="prow"><input type="date" value="${esc(p.date || '')}"><input type="text" value="${esc(p.what || '')}" placeholder="약속 내용 (예: 부가서비스 삭제)"><button type="button" class="icon-btn" data-prm-del aria-label="이 약속 지우기">${icon('x', 16)}</button></div>`;
 
@@ -59,6 +63,7 @@
           </div></div></div>`;
       }
       case 'plan': inp = `<input type="text" name="${f.k}" value="${esc(val)}" list="dl-plans" placeholder="요금제 이름"${req}>${f.after ? `<small class="due" data-after="${f.after}"></small>` : ''}`; break;
+      case 'model': inp = `<input type="text" name="${f.k}" value="${esc(val)}" list="dl-models" placeholder="모델명·모델코드로 검색 · 목록에 없으면 직접 입력"${req}>`; break;
       case 'promises': {
         const cur = Array.isArray(val) ? val : [];
         return `<div class="fld wide"><span>${esc(f.label)}</span><div class="prms" data-prms="${f.k}">${cur.map(promiseRow).join('')}</div>
@@ -97,6 +102,7 @@
         ${mod.desc ? `<p class="hint">${esc(mod.desc)}</p>` : ''}
         <div class="grid">${mod.fields.map(f => fieldHtml(f, val(f), saleList)).join('')}</div>
         ${mod.fields.some(f => f.type === 'plan') ? `<datalist id="dl-plans">${planList(await sales()).map(p => `<option value="${esc(p)}">`).join('')}</datalist>` : ''}
+        ${mod.fields.some(f => f.type === 'model') ? `<datalist id="dl-models">${modelOptions().map(m => `<option value="${esc(m)}">`).join('')}</datalist>` : ''}
         ${rec && canChange(mod, rec) ? `<label class="fld"><span>상태</span><select name="_status">${mod.statuses.map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : ''}
         ${mod.id === 'crm' ? `<div class="pt-bar" id="pt-bar"></div>` : ''}
         <div class="row-btns sticky"><button type="button" class="btn" data-close2>취소</button><button class="btn primary">${rec ? '저장' : '등록'}</button></div>

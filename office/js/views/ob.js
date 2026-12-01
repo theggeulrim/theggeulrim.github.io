@@ -9,15 +9,12 @@
     '혜택','할인','지원금','공시','선택약정','약정','결합','부가','보험','사은','단가','출고','상담','안내','방문','재통화','견적','비교','상품'];
 
   // ── AI 1차 판정(규칙 기반) ─────────────────────
-  // 녹취 음성 자체 분석(STT)은 서버 연동 후. 지금은 통화시간·필수 첨부·중복·상담 내용 입력으로 판정
+  // 녹취 음성 자체 분석(STT)은 서버 연동 후. 지금은 녹취 파일·중복·상담 내용 입력으로 판정
   function analyze(r, list) {
-    const d = r.data || {}, secs = Number(d.secs) || 0, reasons = [];
+    const d = r.data || {}, reasons = [];
     let ok = true;
     if (!d.rec) { ok = false; reasons.push('상담 녹취 파일 없음 (필수)'); }
-    if (!d.calllog) { ok = false; reasons.push('통화 이력 캡처 없음 (필수)'); }
-    if (secs < 20) { ok = false; reasons.push(`통화시간 ${secs}초 — 최소 20초 미달`); }
-    else reasons.push(`통화시간 ${secs}초 (20초 이상)`);
-    if (d.rec && d.calllog) reasons.push('녹취 파일·통화 이력 첨부 확인');
+    else reasons.push('상담 녹취 파일 첨부 확인');
     const txt = (d.summary || '').trim();
     const hit = KW.some(k => txt.includes(k));
     if (txt.length < 15 || !hit) { ok = false; reasons.push('실질 영업 상담 내용 확인 불가 — 상담 내용을 구체적으로 적어 주세요'); }
@@ -30,7 +27,7 @@
         && (x.created_at || '') < (r.created_at || ''));
       if (dup) { ok = false; reasons.push('동일 고객 중복 활동 — 이번 달 같은 번호로 이미 인정된 건이 있습니다'); }
     }
-    return { at: new Date().toISOString(), by: 'AI(규칙 기반)', verdict: ok ? '정상오비' : '비정상오비', secs, reasons, engine: 'rule' };
+    return { at: new Date().toISOString(), by: 'AI(규칙 기반)', verdict: ok ? '정상오비' : '비정상오비', reasons, engine: 'rule' };
   }
 
   async function runAnalyze(r) {
@@ -53,7 +50,7 @@
     if (!r) { toast('볼 수 없거나 지워진 기록입니다', 'bad'); return; }
     DB.log('열람', 'ob', id);
     const d = r.data || {}, ai = d.ai;
-    const recU = await DB.fileUrl(d.rec), logU = await DB.fileUrl(d.calllog);
+    const recU = await DB.fileUrl(d.rec);
     const canAI = DB.canApprove() || r.owner === DB.me.uid;
     const canOv = DB.canApprove();
     const saleU = d.sale ? `#/crm/${d.sale}` : '';
@@ -64,21 +61,19 @@
         <h4>${icon('sparkles', 16)} AI 판정 ${ai ? badge(ai.verdict) : '<span class="badge amber">분석 대기</span>'}</h4>
         ${ai ? `<ul class="ob-reasons">${ai.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
           <small class="muted">${esc(ai.by)} · ${esc((ai.at || '').slice(0, 16).replace('T', ' '))}</small>` : '<p class="muted">아직 분석하지 않았습니다.</p>'}
-        <p class="muted ob-note">※ 지금은 통화시간·필수 첨부·중복·상담 내용 입력을 기준으로 1차 자동 판정합니다. 녹취 음성 자체(STT) 분석은 서버 연동 후 적용되며, 최종 인정은 점장·관리자가 확인합니다.</p>
+        <p class="muted ob-note">※ 지금은 녹취 파일 첨부·중복·상담 내용 입력을 기준으로 1차 자동 판정합니다. 녹취 음성 자체(STT) 분석은 서버 연동 후 적용되며, 최종 인정은 점장·관리자가 확인합니다.</p>
         <div class="ob-acts">${canAI ? `<button class="btn sm" data-ai>AI 다시 분석</button>` : ''}
           ${canOv ? ['정상오비', '비정상오비'].filter(s => s !== r.status).map(s => `<button class="btn sm" data-ov="${s}">${esc(s)}(으)로 수동 변경</button>`).join('') : ''}</div>
       </div>
       <dl class="kvs">
-        <div class="kv"><dt>통화시간</dt><dd>${d.secs ? esc(d.secs) + '초' : '<span class="muted">—</span>'}</dd></div>
         <div class="kv"><dt>실적 성공건</dt><dd>${d.success ? '<span class="badge green">성공</span>' : '<span class="muted">아니오</span>'}</dd></div>
         ${d.sale ? `<div class="kv wide"><dt>연결 판매건</dt><dd><a href="${saleU}">판매건 보기 ›</a></dd></div>` : ''}
         <div class="kv wide"><dt>상담 내용</dt><dd>${d.summary ? `<div class="pre">${esc(d.summary)}</div>` : '<span class="muted">—</span>'}</dd></div>
         <div class="kv wide"><dt>상담 녹취</dt><dd>${recU ? `<audio controls src="${recU}"></audio>` : (d.rec ? `${icon('clip', 14)} ${esc(d.rec.name)} <small class="muted">(시험 모드: 파일은 보관 안 함)</small>` : '<span class="muted">없음</span>')}</dd></div>
-        <div class="kv wide"><dt>통화 이력 캡처</dt><dd>${logU ? `<a href="${logU}" target="_blank"><img class="thumb" src="${logU}" alt=""></a>` : (d.calllog ? `${icon('clip', 14)} ${esc(d.calllog.name)} <small class="muted">(시험 모드: 파일은 보관 안 함)</small>` : '<span class="muted">없음</span>')}</dd></div>
         ${d.memo ? `<div class="kv wide"><dt>메모</dt><dd><div class="pre">${esc(d.memo)}</div></dd></div>` : ''}
       </dl>
       <section class="hist"><h4>처리 이력</h4>${(r.history || []).map(h => `<div>${esc((h.at || '').slice(0, 16).replace('T', ' '))} · ${esc(DB.memberName(h.by))} · ${esc(h.act)}${h.status ? ' → ' + esc(h.status) : ''}${h.comment ? ` <span class="muted">"${esc(h.comment)}"</span>` : ''}</div>`).join('')}</section>
-      <div class="row-btns">${(r.owner === DB.me.uid || DB.canApprove()) ? `<button class="btn" data-edit>수정</button>` : ''}${(r.owner === DB.me.uid || DB.me.role === 'admin') ? `<button class="btn danger" data-del>삭제</button>` : ''}</div>
+      <div class="row-btns">${(r.owner === DB.me.uid || DB.canApprove()) ? `<button class="btn" data-edit>수정</button>` : ''}${(r.owner === DB.me.uid || DB.isFull()) ? `<button class="btn danger" data-del>삭제</button>` : ''}</div>
     `, { wide: true });
 
     const aiBtn = $('[data-ai]', box);
@@ -117,7 +112,7 @@
     // 전 직원 일 5건 현황(점장·관리자) — 등록/인정/성공/부족분(일 5건 기준, 활동한 날 기준)
     let teamCard = '';
     if (me.role !== 'staff') {
-      const team = [...perf].filter(p => p.obTotal > 0 || p.region === me.region || me.role === 'admin')
+      const team = [...perf].filter(p => p.obTotal > 0 || p.region === me.region || DB.seesAll())
         .sort((a, b) => b.obOk - a.obOk);
       const shortOf = p => Object.values(p.days || {}).reduce((a, x) => a + Math.max(0, 5 - x.ok), 0);
       teamCard = `<div class="card wide-card"><h3>${icon('target', 16)} 전 직원 일 5건 현황 <small class="muted">이번 달</small></h3>
@@ -142,7 +137,7 @@
     const showOwner = me.role !== 'staff';
     const listRows = rows.map(r => { const d = r.data || {};
       return `<tr data-id="${r.id}"><td data-l="통화일">${esc(md(r.ref_date))}</td><td data-l="고객">${esc(d.cust || '')}</td>
-        <td data-l="전화">${esc(d.phone || '')}</td><td data-l="통화시간">${d.secs ? esc(d.secs) + '초' : ''}</td>
+        <td data-l="전화">${esc(d.phone || '')}</td>
         <td data-l="성공">${d.success ? '<span class="badge green">성공</span>' : ''}</td>
         ${showOwner ? `<td data-l="담당">${esc(DB.memberName(r.owner))}</td>` : ''}<td data-l="상태">${badge(r.status)}</td></tr>`;
     }).join('');
@@ -166,9 +161,9 @@
       ${teamCard}
       ${myDayCard}
 
-      <div class="card wide-card"><h3>OB 목록 <small class="muted">${showOwner ? (me.role === 'admin' ? '전 매장' : '내 지역') : '내 건'}</small></h3>
-        <div class="table-wrap"><table class="tbl"><thead><tr><th>통화일</th><th>고객</th><th>전화</th><th>통화시간</th><th>성공</th>${showOwner ? '<th>담당</th>' : ''}<th>상태</th></tr></thead>
-        <tbody id="ob-body">${listRows || `<tr><td colspan="${showOwner ? 7 : 6}" class="empty">등록된 OB가 없습니다</td></tr>`}</tbody></table></div></div>`;
+      <div class="card wide-card"><h3>OB 목록 <small class="muted">${showOwner ? (DB.seesAll() ? '전 매장' : '내 지역') : '내 건'}</small></h3>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>통화일</th><th>고객</th><th>전화</th><th>성공</th>${showOwner ? '<th>담당</th>' : ''}<th>상태</th></tr></thead>
+        <tbody id="ob-body">${listRows || `<tr><td colspan="${showOwner ? 6 : 5}" class="empty">등록된 OB가 없습니다</td></tr>`}</tbody></table></div></div>`;
 
     const nb = $('#ob-new', el); if (nb) nb.onclick = () => VIEWS._openForm(mod(), null, {}, afterSave);
     $$('#ob-body tr[data-id]', el).forEach(tr => tr.onclick = () => detail(tr.dataset.id));
