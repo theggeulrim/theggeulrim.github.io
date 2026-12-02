@@ -95,6 +95,8 @@ window.CFG = (() => {
     { n: '우리집돌봄이Kids 플러스플랜115', p: 0.5, c: 'LPZ1004595', note: '월말 기준 스마트홈 개통 완료 건만 지급' },
     { n: '우리집돌봄이Kids 플러스플랜105', p: 0.5, c: 'LPZ1004597', note: '월말 기준 스마트홈 개통 완료 건만 지급' },
   ];
+  const ONLINE_CH = ['모요', '핫딜', '매장 판매 (실적관리에 안 올림)'];   // 모요·핫딜만 실적관리로 넘어감
+  const ONLINE_REGIONS = ['남부', '수원', '강서'];                          // 실적관리 개통 지역과 같은 값
   const ADDONS = PT_ADDONS.map(x => x.n);           // 부가서비스 선택 목록(화면에서 직접 추가도 가능)
   const PLANS = PT_PLANS.map(x => x.n);             // 전략 요금제 선택 목록
   const POINTS = {};                                 // 이름 → 포인트(부가서비스·전략 요금제 공통)
@@ -122,6 +124,12 @@ window.CFG = (() => {
         F('ref_date','개통일','date',{req:1}), F('cust','고객명','text',{req:1}), F('phone','전화번호','phone'),
         F('type','가입유형','select',{opts:O.type,req:1}), F('model','모델','model',{req:1}), F('plan','개통 요금제','plan'),
         F('contract','약정 유형','select',{opts:CONTRACTS}),
+        // 12/2 온라인팀 실적관리 자동 연동 — 실적관리와 연결된 직원(온라인팀)에게만 보임. 모요·핫딜을 고르면 실적관리 판매건으로 자동 등록
+        F('_son','온라인 실적 (실적관리 자동 등록)','section',{online:1}),
+        F('channel','판매경로','select',{opts:ONLINE_CH,req:1,online:1}), F('region','개통 지역','select',{opts:ONLINE_REGIONS,online:1}),
+        F('id_open','신분증 개통 (번호이동만)','check',{online:1}), F('ins','보험 가입','check',{online:1}),
+        F('gwatch','갤럭시워치 같이 개통','check',{online:1}), F('awatch','애플워치 같이 개통','check',{online:1}),
+        F('net','인터넷 동판','check',{online:1}), F('used_amt','중고폰 반납 금액','money',{online:1}),
         F('_sd','대납','section'),
         F('daenap_official','유통망지원금','money'), F('daenap_etc','기타대납(잔여할부·위약금 등)','money'),
         F('_s2','부가서비스','section'),

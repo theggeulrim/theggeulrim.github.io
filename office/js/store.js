@@ -75,7 +75,7 @@ window.DB = (() => {
     const stores = C.STORES.map(s => ({ ...s }));
     const members = [
       { uid: 'u-ceo', name: '대표(시험)', role: 'ceo', store_id: 's25', active: true },
-      { uid: 'u-admin', name: '관리자(시험)', role: 'admin', store_id: 's25', active: true },
+      { uid: 'u-admin', name: '관리자(시험)', role: 'admin', store_id: 's25', active: true, erp_pid: 'p3' },
       { uid: 'u-dir', name: '이사(시험)', role: 'director', store_id: 's25', active: true },
       { uid: 'u-mgr', name: '남부 팀장(시험)', role: 'manager', store_id: 's01', active: true },
       { uid: 'u-store', name: '신림역점 점장(시험)', role: 'store', store_id: 's01', active: true },
@@ -171,6 +171,8 @@ window.DB = (() => {
     cache.menu = (mn.data && mn.data.data) || [];
     cache.models = (mdl.data && mdl.data.data) || null;
     me = { uid: r.data.uid, name: r.data.name, role: r.data.role, store_id: r.data.store_id, region: regionOf(r.data.store_id) };
+    // 온라인팀 실적관리(erp_people)와 연결된 직원이면 판매 입력에 온라인 실적 칸이 보임
+    const mine = cache.members.find(x => x.uid === me.uid); me.erp_pid = (mine && mine.erp_pid) || '';
     log('로그인', null, null, { device: device() });
     return { ok: true };
   }
