@@ -531,12 +531,15 @@ async function load(){
   const firstRun=acct.admin&&['policy','spots','settings','pay_common','pay_staff','pay_lead'].some(k=>!c[k]);
   if(firstRun){base={cfg:{},people:snap().people,sales:snap().sales};}else base=snap();
   if(acct.admin&&!firstRun&&(addedModels||fixed))base.cfg.policy='';
+  // 12/02: 사내망에서 자동으로 올라온 건(마진 계산 없음)은 처음 열 때 그 시점 정책으로 계산해 저장
+  let filled=false;
+  for(const x of S.sales)if(!x._team&&!x.calc){x.calc=calc(x)||{items:[],fee:0,used:0,costs:[],cost:0,margin:0};filled=true;}
   // 역할: 관리자이면서 직원 계정도 연결된 경우 고른 화면을 기억
   let pick={};try{pick=JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){}
   if(acct.admin&&acct.pid)ses=pick.role==='admin'?{role:'admin'}:pick.role==='seller'?{role:'seller',pid:acct.pid}:{};
   else ses=acct.admin?{role:'admin'}:{role:'seller',pid:acct.pid};
   boot='ready';
-  if(firstRun||(acct.admin&&(addedModels||fixed)))save();
+  if(firstRun||filled||(acct.admin&&(addedModels||fixed)))save();
   autoBackup();
 }
 // 지난 달 판매건을 서버 백업 표(erp_sales_backup)에 복사. 들어올 때마다 지난 달을 다시 복사해 늦게 넣은 건도 백업됨
