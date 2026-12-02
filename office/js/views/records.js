@@ -271,7 +271,7 @@
         if (mod.id === 'crm') data.daenap = (Number(data.daenap_official) || 0) + (Number(data.daenap_etc) || 0);
         // 온라인 실적(모요·핫딜)은 저장하면 서버가 실적관리 판매건으로 자동 등록 → 실적관리가 받는 값인지 미리 확인
         if (mod.id === 'crm' && (data.channel === '모요' || data.channel === '핫딜')) {
-          if (!['번호이동', '기기변경'].includes(data.type)) throw new Error('실적관리에는 번호이동·기기변경만 올라갑니다. 가입유형을 확인하거나 판매경로를 매장 판매로 바꿔 주세요');
+          if (!['번호이동', '기기변경', '신규', '2nd'].includes(data.type)) throw new Error('가입유형을 골라 주세요');
           if (!data.region) throw new Error('온라인 실적은 개통 지역을 골라 주세요');
           if (data.type !== '번호이동') data.id_open = false;
           // 요금제 월정액(실적관리 요금제 구간을 맞출 때 씀)
