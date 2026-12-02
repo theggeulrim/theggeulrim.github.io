@@ -354,14 +354,16 @@ const DEFAULT_PAY={
     {id:'p1',name:'방민정',role:'staff',base:2700000,welfare:0},
     {id:'p2',name:'최유진',role:'staff',base:2600000,welfare:0},
     {id:'p3',name:'이호진',role:'lead',title:'팀장',base:3200000,welfare:800000}],
-  staff:{mnp:1000,dev:200},
-  lead:{moyo:{mnp:1000,dev:200},hotdeal:{mnp:10000,mnpId:30000,dev:5000,dev115:10000},online:{mnp:0,dev:0}},
-  addon:{ins:3000,watch:20000,net:30000},
+  staff:{mnp:1000,dev:200,new:0},
+  lead:{moyo:{mnp:1000,dev:200,new:0},hotdeal:{mnp:10000,mnpId:30000,dev:5000,dev115:10000,new:0},online:{mnp:0,dev:0,new:0}},
+  addon:{ins:3000,watch:20000,net:30000,sec:0},
   grade:[[400,300000],[450,400000],[500,700000]],
   idTier:[[60,150000],[70,200000],[80,300000],[90,400000],[100,500000],[110,600000],[120,700000]]
 };
 const FEE_LABEL=FEE_LABEL_BASE;
-const TYPE={mnp:'번호이동',dev:'기기변경'};
+// 12/02 팀장님 지시: 신규도 실적관리에 올림 (폰 판매건, 정책은 신규 칸 따로·처음엔 0원)
+const TYPE={mnp:'번호이동',dev:'기기변경',new:'신규'};
+const PT=Object.keys(TYPE);
 const CH={moyo:'모요',hotdeal:'핫딜',online:'온라인 플랫폼'};
 // 10/26 온라인 판매경로는 모요·핫딜 두 가지로 통일. '온라인 플랫폼'은 예전에 저장된 건 표시용으로만 남김
 const CH_SEL=['moyo','hotdeal'];
@@ -370,22 +372,25 @@ const CH_COST={moyo:'모요 수수료',hotdeal:'광고비',online:'광고비'};
 // 판매건에 체크하는 부가 판매 (워치는 예전 건 'watch' 하나였고, 11/02부터 갤럭시·애플로 나눔)
 const ADDON={ins:'보험',gwatch:'갤럭시워치',awatch:'애플워치',net:'인터넷'};
 // 급여 부가 수당 항목 (워치는 갤럭시·애플 공통 금액)
-const PAY_ADDON={ins:'보험',watch:'워치번들',net:'인터넷 동판'};
+const PAY_ADDON={ins:'보험',watch:'워치번들',net:'인터넷 동판',sec:'2nd 디바이스'};
 // 11/02 팀장님 지시: 워치는 정해진 모델과 동시개통할 때만 수수료(개통+번들)가 붙음. 인터넷은 정책 수수료 없음
 const WATCH={gwatch:{ok:m=>m.grp==='폴더블'||(/^갤럭시 S26/.test(m.model)&&!/FE/.test(m.model)),cond:'S26(FE 제외)·폴더블'},
   awatch:{ok:m=>/아이폰/.test(m.model),cond:'아이폰'}};
 const DEFAULT_WATCH={gwatch:{act:22000,bundle:352000},awatch:{act:22000,bundle:220000}};
+const DEFAULT_SEC={fee:0};
 const watchOk=(k,m)=>!!m&&WATCH[k].ok(m);
 // 모델을 바꿔 조건이 안 맞게 된 워치 체크는 풀어줌
 function fixWatch(o){const m=modelById(o.modelId);for(const k in WATCH)if(o[k]&&!watchOk(k,m))o[k]=false;return o;}
 // 11/02 워치·인터넷은 폰과 따로 1건씩 입력 (가입유형 자리). 실적 1건 · 부가 수당만 · 광고비 차감 없음
 // 워치 건의 모델 = 같이 개통한 폰 (조건 확인용). 예전 폰 판매건에 체크된 워치·인터넷은 그대로 둠
-const KIND={gwatch:'갤럭시워치',awatch:'애플워치',net:'인터넷'};
-const SALE_TYPE={...TYPE,...KIND},TYPE_SHORT={mnp:'번이',dev:'기변',...KIND};
-const isPhone=x=>x.type==='mnp'||x.type==='dev';
+// 12/02 2nd 디바이스(태블릿·워치 단독 등)도 따로 1건. 모델은 메모에 적고, 수수료·수당은 정책서·급여표 칸(처음엔 0원)
+const KIND={gwatch:'갤럭시워치',awatch:'애플워치',net:'인터넷',sec:'2nd 디바이스'};
+const noModel=x=>x.type==='net'||x.type==='sec';
+const SALE_TYPE={...TYPE,...KIND},TYPE_SHORT={mnp:'번이',dev:'기변',new:'신규',...KIND};
+const isPhone=x=>x.type==='mnp'||x.type==='dev'||x.type==='new';
 // 11/02 워치는 대납 입력 가능 (인터넷은 없음)
-const hasPb=x=>isPhone(x)||!!WATCH[x.type];
-function fixKind(o){if(isPhone(o))return o;const pb=WATCH[o.type]?{payback:!!o.payback,paybackAmt:o.payback?o.paybackAmt||0:0}:{};Object.assign(o,{idOpen:false,payback:false,paybackAmt:0,usedReturn:false,usedAmt:0,ins:false,gwatch:false,awatch:false,net:false,watch:false,plan:''},pb);if(o.type==='net')o.modelId='';return o;}
+const hasPb=x=>isPhone(x)||!!WATCH[x.type]||x.type==='sec';
+function fixKind(o){if(isPhone(o))return o;const pb=hasPb(o)?{payback:!!o.payback,paybackAmt:o.payback?o.paybackAmt||0:0}:{};Object.assign(o,{idOpen:false,payback:false,paybackAmt:0,usedReturn:false,usedAmt:0,ins:false,gwatch:false,awatch:false,net:false,watch:false,plan:''},pb);if(noModel(o))o.modelId='';return o;}
 // 워치로 바꿀 때 조건 안 맞는 폰이면: pick=true면 첫 조건 모델, 아니면 비움
 function fitWatch(o,pick){if(!WATCH[o.type]||watchOk(o.type,modelById(o.modelId)))return o;const f=pick&&S.policy.models.find(m=>watchOk(o.type,m));o.model=f?f.model:'';o.modelId=f?f.id:'';return o;}
 const saleTitle=(x,m)=>isPhone(x)?(m?m.model+' '+m.cap:'삭제된 모델'):KIND[x.type]+(WATCH[x.type]?' · '+(m?m.model+' 같이 개통':'폰 모델 없음'):'');
@@ -421,8 +426,9 @@ function fixPolicy(pol){
   if(!Array.isArray(pol.plans)){pol.plans=clone(DEFAULT_PLANS);ch=true;}
   if(!Array.isArray(pol.items)){pol.items=clone(DEFAULT_ITEMS);ch=true;}
   pol.watch=pol.watch||{};for(const k in DEFAULT_WATCH)if(!pol.watch[k]){pol.watch[k]=clone(DEFAULT_WATCH[k]);ch=true;}
+  if(!pol.sec){pol.sec=clone(DEFAULT_SEC);ch=true;}
   pol.common=pol.common||{};
-  for(const t of ['mnp','dev']){
+  for(const t of PT){
     pol.common[t]=pol.common[t]||{};
     for(const p of pol.plans){const c=pol.common[t][p.id]||(pol.common[t][p.id]={});for(const it of pol.items)if(c[it.k]==null){c[it.k]=it.k==='rep'&&t==='mnp'?REP_MNP(p.price):0;ch=true;}}
     // 10/27 팀장님 지시: 요금제 수수료 말고는 전 요금제 같은 금액(번이·기변은 따로). 요금제마다 다르면 가장 많이 쓴 금액(0원 제외)으로 맞춤
@@ -662,12 +668,13 @@ const pname=p=>p?p.name+(p.title?' '+p.title:''):'-';
 // 스팟 대상: 'all'·빈 값 = 전체, 배열 = 여러 개 중 하나(10/27 중복 선택), 문자열 = 예전 단일 선택
 const spOk=(v,x)=>v==null||v==='all'||(Array.isArray(v)?!v.length||v.includes(x):v===x);
 function spotsFor(date,m,type,plan,region){
-  return S.spots.filter(sp=>date>=sp.from&&date<=sp.to&&spOk(sp.model,m.model)&&spOk(sp.type,type)&&spOk(sp.plan,plan)&&spOk(sp.region,region));
+  return S.spots.filter(sp=>date>=sp.from&&date<=sp.to&&spOk(sp.model,m.model)&&(type==='new'?(sp.type==='new'||(Array.isArray(sp.type)&&sp.type.includes('new'))):spOk(sp.type,type))&&spOk(sp.plan,plan)&&spOk(sp.region,region));
 }
 // 회사 기준 건당 마진 — 저장할 때 그 시점 정책으로 고정
 function calc(x){
   if(!isPhone(x)){const items=[];
     if(WATCH[x.type]){if(!watchOk(x.type,modelById(x.modelId)))return null;const w=S.policy.watch[x.type];if(w.act)items.push([KIND[x.type]+' 개통수수료',w.act]);if(w.bundle)items.push([KIND[x.type]+' 번들수수료',w.bundle]);}
+    if(x.type==='sec'&&(S.policy.sec||{}).fee)items.push(['2nd 디바이스 수수료',S.policy.sec.fee]);
     const fee=items.reduce((a,b)=>a+b[1],0),costs=x.payback&&x.paybackAmt>0?[['대납',x.paybackAmt]]:[],cost=costs.reduce((a,b)=>a+b[1],0);return {items,fee,used:0,costs,cost,margin:fee-cost};}
   const m=modelById(x.modelId);if(!m)return null;
   const c=S.policy.common[x.type][x.plan]||{};
@@ -675,7 +682,7 @@ function calc(x){
   for(const it of S.policy.items) if(it.k!=='rep'&&c[it.k]) items.push([it.l,c[it.k]]);
   const rep=x.type==='mnp'?(m.rep??c.rep):c.rep;
   if(rep) items.push([FEE_LABEL.rep,rep]);
-  if(m.act[x.type]) items.push([FEE_LABEL.act,m.act[x.type]]);
+  if((m.act||{})[x.type]) items.push([FEE_LABEL.act,m.act[x.type]]);
   spotsFor(x.date,m,x.type,x.plan,x.region).forEach(s=>items.push(['스팟 · '+s.name,s.amt,'spot']));
   for(const k in WATCH)if(x[k]&&watchOk(k,m)){const w=S.policy.watch[k];if(w.act)items.push([ADDON[k]+' 개통수수료',w.act]);if(w.bundle)items.push([ADDON[k]+' 번들수수료',w.bundle]);}
   const fee=items.reduce((a,b)=>a+b[1],0);
@@ -690,14 +697,15 @@ function calc(x){
 // 한 판매건이 그 사람 급여에 더하는 건당 수당
 function incFor(p,x){
   const P=S.pay,out=[];
-  if(!isPhone(x)){const k=WATCH[x.type]?'watch':'net';return P.addon[k]?[[PAY_ADDON[k],P.addon[k]]]:[];}
-  if(p.role==='staff') out.push(['온라인 전체 '+(x.type==='mnp'?'번이':'기변'),P.staff[x.type]]);
+  if(!isPhone(x)){const k=WATCH[x.type]?'watch':x.type==='sec'?'sec':'net';return P.addon[k]?[[PAY_ADDON[k],P.addon[k]]]:[];}
+  if(p.role==='staff') out.push(['온라인 전체 '+TYPE_SHORT[x.type],P.staff[x.type]||0]);
   else{
-    if(x.channel==='moyo') out.push(['모요 '+(x.type==='mnp'?'번이':'기변'),P.lead.moyo[x.type]]);
+    if(x.channel==='moyo') out.push(['모요 '+TYPE_SHORT[x.type],P.lead.moyo[x.type]||0]);
     else if(x.channel==='hotdeal'){
       if(x.type==='mnp') out.push(x.region==='남부'&&x.idOpen?['핫딜 번이 (남부 신분증)',P.lead.hotdeal.mnpId]:['핫딜 번이',P.lead.hotdeal.mnp]);
+      else if(x.type==='new') out.push(['핫딜 신규',P.lead.hotdeal.new||0]);
       else out.push(planPrice(x.plan)>=115000?['핫딜 기변 (115 이상)',P.lead.hotdeal.dev115]:['핫딜 기변',P.lead.hotdeal.dev]);
-    }else out.push(['온라인 플랫폼 '+(x.type==='mnp'?'번이':'기변'),P.lead.online[x.type]]);
+    }else out.push(['온라인 플랫폼 '+TYPE_SHORT[x.type],(P.lead.online||{})[x.type]||0]);
   }
   if(x.ins) out.push([PAY_ADDON.ins,P.addon.ins]);
   if(x.watch||x.gwatch||x.awatch) out.push([PAY_ADDON.watch,P.addon.watch]);
@@ -823,7 +831,7 @@ function barRow(label,pct,extra){
   return `<div class="bar"><div class="r"><span>${label}${extra?`<em>${extra}</em>`:''}</span><span>${Math.round(pct)}%</span></div><div class="track"><div class="fill ${pct>=100?'ok':pct<70?'warn':''}" style="width:${p}%"></div></div></div>`;
 }
 // 11/02 화면 개편: 그래프 공통 부품
-const KCOL={mnp:'#2b6ef2',dev:'#14b8a6',gwatch:'#8b5cf6',awatch:'#f59e0b',net:'#94a3b8'};
+const KCOL={mnp:'#2b6ef2',dev:'#14b8a6',new:'#ef4444',sec:'#0ea5e9',gwatch:'#8b5cf6',awatch:'#f59e0b',net:'#94a3b8'};
 const CHCOL={moyo:'#7c5cf0',hotdeal:'#f0566a',online:'#2b6ef2'};
 const monDays=()=>new Date(+VM.slice(0,4),+VM.slice(5,7),0).getDate();
 // 일별 막대: 막대 위에 값, 오늘은 진한 색
@@ -1025,17 +1033,18 @@ function policyView(){
   <div class="tools"><button class="pri" data-act="dlPolicy">정책 엑셀 내려받기</button><label>정책 엑셀 올리기<input type="file" id="up_policy" accept=".xlsx,.xls"></label></div>
   <p class="note" style="margin:-4px 0 12px">PC에서는 엑셀로 내려받아 숫자를 고친 뒤 그대로 올리면 한 번에 바뀝니다. 모델명·용량 칸은 고치지 마세요.</p>
   <div class="card"><div class="sec" style="margin-top:0">공통 수수료</div>`;
-  h+=`<p class="note" style="margin:0 0 4px">요금제 수수료·담당유통망은 요금제마다 다르고, 나머지 항목은 전 요금제 같은 금액입니다(번호이동·기기변경은 따로). 요금제·수수료 항목은 아래 '요금제·수수료 항목 관리'에서 추가·삭제합니다.</p>`;
+  h+=`<p class="note" style="margin:0 0 4px">요금제 수수료·담당유통망은 요금제마다 다르고, 나머지 항목은 전 요금제 같은 금액입니다(번호이동·기기변경·신규는 따로). 요금제·수수료 항목은 아래 '요금제·수수료 항목 관리'에서 추가·삭제합니다.</p>`;
   const uni=P.items.filter(it=>!PERPLAN.has(it.k)),pps=P.items.filter(it=>PERPLAN.has(it.k)),pf=pps.length;
   const p0=P.plans[0].id;
-  for(const t of ['mnp','dev']){
+  for(const t of PT){
     h+=`<div style="font-size:13px;font-weight:700;margin:14px 0 6px">${TYPE[t]} · 전 요금제 공통</div><div class="pg c3">${uni.map(it=>`<div>${esc(it.l)}<input inputmode="numeric" data-polall="${t}.${it.k}" value="${fmt(P.common[t][p0][it.k])}"></div>`).join('')}</div>`;
     if(pf)h+=`<div style="font-size:13px;font-weight:700;margin:12px 0 6px">${TYPE[t]} · 요금제별 ${pps.map(it=>esc(it.l)).join('·')}</div><div class="tscroll ptbl" style="max-height:none"><table class="tbl"><thead><tr><th>요금제</th><th class="r">월정액</th>${pps.map(it=>`<th>${esc(it.l)}</th>`).join('')}<th class="r">공통 포함 합계</th></tr></thead><tbody>`+
       P.plans.map(p=>{const c=P.common[t][p.id];return `<tr><td><b>${esc(p.name)}</b></td><td class="r">${fmt(p.price)}</td>${pps.map(it=>`<td>${inp(`common.${t}.${p.id}.${it.k}`,c[it.k])}</td>`).join('')}<td class="r">${fmt(P.items.reduce((a,it)=>a+(c[it.k]||0),0))}</td></tr>`;}).join('')+`</tbody></table></div>`;
   }
   h+=`<p class="note">공통 포함 합계 = 공통 항목 + 요금제 수수료. 판매활성화·스팟은 빠져 있고, 번호이동 담당유통망은 아래 모델별 칸에 값을 넣은 모델만 그 값으로 계산됩니다(비워 두면 요금제별 금액).</p>`;
   h+=`<div class="sec">워치 동시개통 수수료</div><p class="note" style="margin:-4px 0 8px">조건 모델과 같이 개통한 판매건에만 더해집니다. 인터넷은 정책 수수료가 없습니다.</p>
-    <div class="pg">${Object.keys(WATCH).map(k=>`<div>${ADDON[k]} 개통수수료 <small>${WATCH[k].cond}</small>${inp(`watch.${k}.act`,P.watch[k].act)}</div><div>${ADDON[k]} 번들수수료 <small>${WATCH[k].cond}</small>${inp(`watch.${k}.bundle`,P.watch[k].bundle)}</div>`).join('')}</div>`;
+    <div class="pg">${Object.keys(WATCH).map(k=>`<div>${ADDON[k]} 개통수수료 <small>${WATCH[k].cond}</small>${inp(`watch.${k}.act`,P.watch[k].act)}</div><div>${ADDON[k]} 번들수수료 <small>${WATCH[k].cond}</small>${inp(`watch.${k}.bundle`,P.watch[k].bundle)}</div>`).join('')}</div>
+    <div class="sec">2nd 디바이스 수수료</div><p class="note" style="margin:-4px 0 8px">2nd 디바이스 판매건 1건마다 더해집니다.</p><div class="pg c3"><div>2nd 디바이스 건당${inp('sec.fee',(P.sec||{}).fee||0)}</div></div>`;
   h+=`<div class="sec">건당 비용</div><p class="note" style="margin:-4px 0 8px">핫딜은 건당 비용이 없습니다(대납만 뺌).</p><div class="pg c3">${CH_SEL.filter(k=>k!=='hotdeal').map(k=>`<div>${CH[k]} ${CH_COST[k]}${inp('cost.'+k,P.cost[k])}</div>`).join('')}</div></div>
   <div class="card"><div class="sec" style="margin-top:0">요금제·수수료 항목 관리</div>
     <div style="font-size:13px;font-weight:700;margin:4px 0 6px">수수료 항목 <small style="font-weight:400;color:var(--tx3)">이름을 고치면 바로 저장 · 담당유통망은 요금제별·모델별 값과 이어져 있어 삭제 안 됨</small></div>
@@ -1050,13 +1059,13 @@ function policyView(){
   <div class="chips">${grps.map(g=>`<button class="${g===polGrp?'on':''}" data-polgrp="${esc(g)}">${esc(g)}</button>`).join('')}</div>`;
   if(PC()){
     h=h.replace(/<div class="chips">.*?data-polgrp.*?<\/div>/s,'');
-    h+=`<div class="tscroll"><table class="tbl"><thead><tr><th>모델</th><th>용량</th><th class="r">출고가</th><th>판매활성화 번이</th><th>판매활성화 기변</th><th>담당유통망 번이</th></tr></thead><tbody>`+
+    h+=`<div class="tscroll"><table class="tbl"><thead><tr><th>모델</th><th>용량</th><th class="r">출고가</th><th>판매활성화 번이</th><th>판매활성화 기변</th><th>판매활성화 신규</th><th>담당유통망 번이</th></tr></thead><tbody>`+
     P.models.map((m,i)=>`<tr><td><b>${esc(m.model)}</b></td><td>${esc(m.cap)}</td><td class="r">${fmt(m.retail)}</td>
-      <td>${inp(`models.${i}.act.mnp`,m.act.mnp)}</td><td>${inp(`models.${i}.act.dev`,m.act.dev)}</td><td>${repInp(i,m)}</td></tr>`).join('')+`</tbody></table></div>`;
+      <td>${inp(`models.${i}.act.mnp`,m.act.mnp)}</td><td>${inp(`models.${i}.act.dev`,m.act.dev)}</td><td>${inp(`models.${i}.act.new`,m.act.new||0)}</td><td>${repInp(i,m)}</td></tr>`).join('')+`</tbody></table></div>`;
   }else P.models.filter(m=>m.grp===polGrp).forEach(m=>{
     const i=P.models.indexOf(m);
     h+=`<div class="card pol"><div class="mh"><b>${esc(m.model)} ${esc(m.cap)}</b><span>출고가 ${fmt(m.retail)}</span></div>
-      <div class="pg c3"><div>판매활성화 번이${inp(`models.${i}.act.mnp`,m.act.mnp)}</div><div>판매활성화 기변${inp(`models.${i}.act.dev`,m.act.dev)}</div><div>담당유통망 번이${repInp(i,m)}</div></div></div>`;
+      <div class="pg c3"><div>판매활성화 번이${inp(`models.${i}.act.mnp`,m.act.mnp)}</div><div>판매활성화 기변${inp(`models.${i}.act.dev`,m.act.dev)}</div><div>판매활성화 신규${inp(`models.${i}.act.new`,m.act.new||0)}</div><div>담당유통망 번이${repInp(i,m)}</div></div></div>`;
   });
   h+=`<div class="card" style="margin-top:16px"><div class="sec" style="margin-top:0">지역 목표</div>
     <div class="pg c3">${REGIONS.map(t=>`<div>${t} 월 목표 (건)<input inputmode="numeric" data-set="target.${t}" value="${S.settings.target[t]}"></div>`).join('')}</div>
@@ -1087,7 +1096,7 @@ function spotView(){
     <label>대상 모델 <small style="color:var(--tx3);font-weight:400">여러 개 선택 가능</small></label>${spPicker('model',names.map(n=>[n,n]),'전 모델')}
     <label>요금제 <small style="color:var(--tx3);font-weight:400">여러 개 선택 가능</small></label>${spPicker('plan',S.policy.plans.map(p=>[p.id,p.name]),'전 요금제')}
     <label>개통 지점 <small style="color:var(--tx3);font-weight:400">여러 개 선택 가능</small></label>${spPicker('region',REGIONS.map(r=>[r,r]),'전 지점')}
-    <label>가입 유형</label><select id="sp_type"><option value="all">번이·기변</option><option value="mnp">번호이동</option><option value="dev">기기변경</option></select>
+    <label>가입 유형</label><select id="sp_type"><option value="all">번이·기변</option><option value="mnp">번호이동</option><option value="dev">기기변경</option><option value="new">신규</option></select>
     <label>건당 추가 금액 (원)</label><input id="sp_amt" inputmode="numeric" placeholder="50,000">
     <button class="btn" data-act="addSpot">스팟 정책 등록</button>
   </div>
@@ -1149,12 +1158,12 @@ function payView(){
   <div class="card"><div class="sec" style="margin-top:0">기본급</div>
     ${P.people.map((p,i)=>`<div style="font-size:13px;font-weight:700;margin:10px 0 6px">${esc(pname(p))}</div><div class="pg c2"><div>기본급${inp(`people.${i}.base`,p.base)}</div><div>복지수당${inp(`people.${i}.welfare`,p.welfare)}</div></div>`).join('')}
     <div class="sec">판매사 (${P.people.filter(p=>p.role!=='lead').map(p=>esc(p.name)).join('·')||'없음'}) · 온라인 전체 실적 건당</div>
-    <div class="pg c2"><div>번호이동${inp('staff.mnp',P.staff.mnp)}</div><div>기기변경${inp('staff.dev',P.staff.dev)}</div></div>
+    <div class="pg c3"><div>번호이동${inp('staff.mnp',P.staff.mnp)}</div><div>기기변경${inp('staff.dev',P.staff.dev)}</div><div>신규${inp('staff.new',P.staff.new||0)}</div></div>
     <div class="sec">팀장 (${P.people.filter(p=>p.role==='lead').map(p=>esc(p.name)).join('·')||'없음'}) · 판매경로별 건당</div>
-    <div class="pg"><div>모요 번이${inp('lead.moyo.mnp',P.lead.moyo.mnp)}</div><div>모요 기변${inp('lead.moyo.dev',P.lead.moyo.dev)}</div><div>핫딜 번이${inp('lead.hotdeal.mnp',P.lead.hotdeal.mnp)}</div><div>핫딜 번이 남부신분증${inp('lead.hotdeal.mnpId',P.lead.hotdeal.mnpId)}</div>
-    <div>핫딜 기변${inp('lead.hotdeal.dev',P.lead.hotdeal.dev)}</div><div>핫딜 기변 115${inp('lead.hotdeal.dev115',P.lead.hotdeal.dev115)}</div></div>
+    <div class="pg"><div>모요 번이${inp('lead.moyo.mnp',P.lead.moyo.mnp)}</div><div>모요 기변${inp('lead.moyo.dev',P.lead.moyo.dev)}</div><div>모요 신규${inp('lead.moyo.new',P.lead.moyo.new||0)}</div><div>핫딜 번이${inp('lead.hotdeal.mnp',P.lead.hotdeal.mnp)}</div><div>핫딜 번이 남부신분증${inp('lead.hotdeal.mnpId',P.lead.hotdeal.mnpId)}</div>
+    <div>핫딜 기변${inp('lead.hotdeal.dev',P.lead.hotdeal.dev)}</div><div>핫딜 기변 115${inp('lead.hotdeal.dev115',P.lead.hotdeal.dev115)}</div><div>핫딜 신규${inp('lead.hotdeal.new',P.lead.hotdeal.new||0)}</div></div>
     <div class="sec">부가 판매 · 팀 전체 판매건 건당 (전원 공통)</div>
-    <div class="pg c3">${Object.entries(PAY_ADDON).map(([k,l])=>`<div>${k==='watch'?'워치번들 (갤럭시·애플)':l}${inp('addon.'+k,P.addon[k])}</div>`).join('')}</div>
+    <div class="pg c3">${Object.entries(PAY_ADDON).map(([k,l])=>`<div>${k==='watch'?'워치번들 (갤럭시·애플)':l}${inp('addon.'+k,P.addon[k]||0)}</div>`).join('')}</div>
     <div class="sec">온라인 전체 실적 그레이드 (정액)</div>
     <div class="pg c3">${P.grade.map((g,i)=>`<div>${inp(`grade.${i}.0`,g[0])}건 이상${inp(`grade.${i}.1`,g[1])}</div>`).join('')}</div>
     <div class="sec">번호이동 신분증 개통 · 남부 개통건만 (정액)</div>
@@ -1228,16 +1237,16 @@ function inputView(me,isEdit){
     <label>개통일</label><input type="date" id="f_date" value="${form.date}">
     <label>판매경로</label>${seg('channel',CH_SEL.map(k=>[k,CH[k]]),form.channel)}
     <label>개통 지역</label>${seg('region',REGIONS.map(r=>[r,r]),form.region)}
-    <label>가입 유형 <small style="font-weight:500;color:var(--tx3)">워치·인터넷은 폰과 따로 1건으로 입력</small></label>${seg('type',Object.entries(SALE_TYPE),form.type,'w5')}
+    <label>가입 유형 <small style="font-weight:500;color:var(--tx3)">워치·인터넷·2nd 디바이스는 폰과 따로 1건으로 입력</small></label>${seg('type',Object.entries(SALE_TYPE),form.type,'w5')}
     ${form.type==='mnp'?`<label>신분증 개통</label>${seg('idOpen',[[0,'아니요'],[1,'신분증 개통']],form.idOpen?1:0)}`:''}
   </div>
-  ${form.type==='net'?'':`<div class="step"><div class="t"><i>${++no}</i>${ph?'기기·요금제':'같이 개통한 폰'}</div>
+  ${noModel(form)?'':`<div class="step"><div class="t"><i>${++no}</i>${ph?'기기·요금제':'같이 개통한 폰'}</div>
     ${wk?`<p class="note" style="margin:0 0 6px">${esc(KIND[form.type])}는 ${wk.cond} 동시개통만 됩니다. 폰 판매건은 따로 입력하세요.</p>`:''}
     <label>모델</label><select id="f_model">${names.map(n=>`<option ${n===form.model?'selected':''}>${esc(n)}</option>`).join('')}</select>
     <label>용량</label>${seg('cap',caps.map(m=>[m.id,m.cap]),form.modelId)}
     ${ph?`<label>요금제</label><select id="f_plan">${planOpts().map(([v,l])=>`<option value="${esc(v)}" ${v===form.plan?'selected':''}>${esc(l)}</option>`).join('')}</select>`:''}
   </div>`}
-  ${ph||wk?`<div class="step"><div class="t"><i>${++no}</i>${ph?'대납 · 중고폰':'대납'}</div>
+  ${ph||wk||form.type==='sec'?`<div class="step"><div class="t"><i>${++no}</i>${ph?'대납 · 중고폰':'대납'}</div>
     <label>대납</label>${seg('payback',[[0,'없음'],[1,'대납 있음']],form.payback?1:0)}
     ${form.payback?`<div class="inline"><input id="f_pb" inputmode="numeric" placeholder="대납 금액 (원)" value="${form.paybackAmt?fmt(form.paybackAmt):''}"></div>`:''}
     ${ph?`<label>중고폰 반납</label>${seg('usedReturn',[[0,'없음'],[1,'반납 있음']],form.usedReturn?1:0)}
@@ -1345,7 +1354,7 @@ function entryView(me){
     <td><select data-b="${i}.type" style="width:96px">${opt(Object.entries(TYPE_SHORT),r.type)}</select></td>
     <td class="c"><input type="checkbox" data-b="${i}.idOpen" id="eid${i}" ${r.idOpen&&r.type==='mnp'?'checked':''} ${r.type!=='mnp'?'disabled':''}></td>
     ${ph?`<td><select data-b="${i}.plan" style="width:150px">${opt(planOpts(),r.plan)}</select></td>`:na}
-    ${r.type==='net'?na+na:`<td><select data-b="${i}.model" style="width:150px">${opt([['',ph?'모델 선택':'같이 개통한 폰'],...names.filter(n=>!wk||S.policy.models.some(m=>m.model===n&&wk.ok(m))).map(n=>[n,n])],r.model)}</select></td>
+    ${noModel(r)?na+na:`<td><select data-b="${i}.model" style="width:150px">${opt([['',ph?'모델 선택':'같이 개통한 폰'],...names.filter(n=>!wk||S.policy.models.some(m=>m.model===n&&wk.ok(m))).map(n=>[n,n])],r.model)}</select></td>
     <td><select data-b="${i}.modelId" id="ecap${i}" style="width:84px">${opt(caps.map(m=>[m.id,m.cap]),r.modelId)}</select></td>`}
     ${ph?`<td>${amt(i,'paybackAmt',r.paybackAmt)}</td><td>${amt(i,'usedAmt',r.usedAmt)}</td><td class="c"><input type="checkbox" data-b="${i}.ins" ${r.ins?'checked':''}></td>`:wk?`<td>${amt(i,'paybackAmt',r.paybackAmt)}</td>`+na+na:na+na+na}
     <td><input data-b="${i}.memo" value="${esc(r.memo)}" style="width:150px"></td>
@@ -1426,10 +1435,10 @@ function importRows(aoa){
     r.date=pDate(c[1])||(String(c[1]).trim()?'':TODAY);if(!r.date){errs.push('개통일');r.date=TODAY;}
     const ch=String(c[2]);r.channel=/모요/.test(ch)?'moyo':/핫딜|홈페이지|홈피/.test(ch)?'hotdeal':(ch.trim()?(errs.push('판매경로'),'moyo'):'moyo');
     const rg=REGIONS.find(x=>String(c[3]).includes(x));if(rg)r.region=rg;else errs.push('개통지역');
-    const ty=String(c[4]);r.type=/인터넷|net/i.test(ty)?'net':/애플|apple/i.test(ty)?'awatch':/갤|galaxy/i.test(ty)&&/워치|watch/i.test(ty)?'gwatch':/워치|watch/i.test(ty)?'watch?':/기|dev/i.test(ty)?'dev':/번|이동|mnp/i.test(ty)?'mnp':(errs.push('가입유형'),'mnp');
+    const ty=String(c[4]);r.type=/2nd|세컨/i.test(ty)?'sec':/인터넷|net/i.test(ty)?'net':/애플|apple/i.test(ty)?'awatch':/갤|galaxy/i.test(ty)&&/워치|watch/i.test(ty)?'gwatch':/워치|watch/i.test(ty)?'watch?':/신규|new/i.test(ty)?'new':/기|dev/i.test(ty)?'dev':/번|이동|mnp/i.test(ty)?'mnp':(errs.push('가입유형'),'mnp');
     r.idOpen=r.type==='mnp'&&yes(c[5]);
     if(isPhone(r)&&String(c[6]??'').trim()){const pl=pPlan(c[6]);if(pl)r.plan=pl;else errs.push('요금제 "'+String(c[6])+'"');}
-    const m=r.type==='net'?null:pModel(c[7],c[8]);if(m){r.model=m.model;r.modelId=m.id;}else if(r.type!=='net')errs.push('모델·용량 "'+String(c[7]??'')+' '+String(c[8]??'')+'"');
+    const m=noModel(r)?null:pModel(c[7],c[8]);if(m){r.model=m.model;r.modelId=m.id;}else if(!noModel(r))errs.push('모델·용량 "'+String(c[7]??'')+' '+String(c[8]??'')+'"');
     if(r.type==='watch?')r.type=watchOk('awatch',m)?'awatch':'gwatch';
     if(WATCH[r.type]&&m&&!watchOk(r.type,m))errs.push(KIND[r.type]+'는 '+WATCH[r.type].cond+' 동시개통만');
     if(isPhone(r)){r.paybackAmt=num(c[9]);r.usedAmt=num(c[10]);r.ins=yes(c[11]);}else if(WATCH[r.type])r.paybackAmt=num(c[9]);
@@ -1471,7 +1480,7 @@ function payAoa(people,m){
 // 정책 엑셀
 function policyOut(){
   const P=S.policy;
-  const common=[['가입유형','요금제','월정액',...P.items.map(it=>it.l)],...['mnp','dev'].flatMap(t=>P.plans.map(p=>[TYPE[t],p.name,p.price,...P.items.map(it=>(P.common[t][p.id]||{})[it.k]||0)]))];
+  const common=[['가입유형','요금제','월정액',...P.items.map(it=>it.l)],...PT.flatMap(t=>P.plans.map(p=>[TYPE[t],p.name,p.price,...P.items.map(it=>(P.common[t][p.id]||{})[it.k]||0)]))];
   const models=[['구분','모델','용량','출고가','판매활성화 번이','판매활성화 기변','담당유통망 번이'],
     ...P.models.map(m=>[m.grp,m.model,m.cap,m.retail,m.act.mnp,m.act.dev,m.rep??'요금제별'])];
   const cost=[['판매경로','건당 비용'],...CH_SEL.map(k=>[CH[k]+' '+CH_COST[k],P.cost[k]])];
@@ -1496,7 +1505,7 @@ function policyIn(wb){
   const cr=get('공통수수료');
   const hd=cr?cr[0].map(v=>String(v).trim()):[],cols=P.items.map(it=>[it.k,hd.indexOf(it.l)]).filter(([,j])=>j>=0);
   if(cr)for(const row of cr.slice(1)){
-    const t=String(row[0]).includes('번호')?'mnp':String(row[0]).includes('기기')?'dev':null,p=pPlan(row[1]);
+    const t=String(row[0]).includes('번호')?'mnp':String(row[0]).includes('기기')?'dev':String(row[0]).includes('신규')?'new':null,p=pPlan(row[1]);
     if(!t||!p)continue;const c=P.common[t][p];cols.forEach(([k,j])=>{c[k]=num(row[j]);});nc++;
   }
   const kr=get('건당비용');
@@ -1586,7 +1595,7 @@ document.addEventListener('click',e=>{
     edit={id:x.id,back:tab==='edit'?edit.back:tab,keep:edit?edit.keep:form};
     form={...newForm(),...clone(x),model:m?m.model:'',payback:!!x.paybackAmt,usedReturn:!!x.usedAmt};delete form.calc;
     if(!form.plan)form.plan=defPlan();
-    if(!m&&x.type==='net'){const f=S.policy.models[0];form.model=f.model;form.modelId=f.id;}
+    if(!m&&noModel(x)){const f=S.policy.models[0];form.model=f.model;form.modelId=f.id;}
     else if(!m){const f=S.policy.models[0];form.model=f.model;form.modelId=f.id;toast('이 건의 모델이 정책서에 없어 첫 모델로 바꿔 보여줍니다. 모델을 다시 고르세요');}
     tab='edit';open=null;render();scrollTo(0,0);}
   else if(a==='cancelEdit'){if(edit){form=edit.keep;tab=edit.back;edit=null;}render();scrollTo(0,0);}
@@ -1623,7 +1632,7 @@ document.addEventListener('click',e=>{
   else if(a==='delPlan'){const P=S.policy,p=P.plans[Number(t.dataset.i)];if(!p)return;
     if(P.plans.length<=1){toast('요금제는 하나 이상 있어야 합니다');return;}
     if(!confirm(p.name+' 요금제를 목록에서 지울까요? 이 요금제의 공통 수수료도 지워집니다. 이미 저장된 판매건 마진은 바뀌지 않습니다.'))return;
-    P.plans=P.plans.filter(x=>x!==p);for(const t of ['mnp','dev'])delete P.common[t][p.id];
+    P.plans=P.plans.filter(x=>x!==p);for(const t of PT)delete (P.common[t]||{})[p.id];
     if(form&&form.plan===p.id)form.plan=defPlan();save();render();toast('지웠습니다');}
   else if(a==='addItem'){const P=S.policy,nm=document.getElementById('ni_name').value.trim();
     if(!nm){toast('항목 이름을 넣으세요');return;}
@@ -1631,7 +1640,7 @@ document.addEventListener('click',e=>{
     const at=P.items.findIndex(it=>it.k==='rep');P.items.splice(at<0?P.items.length:at,0,{k:'c'+uid(),l:nm});fixPolicy(P);save();render();toast(nm+' 항목 추가 · 번이·기변 공통 금액을 입력하세요');}
   else if(a==='delItem'){const P=S.policy,it=P.items[Number(t.dataset.i)];if(!it||it.k==='rep')return;
     if(!confirm(it.l+' 항목을 지울까요? 모든 요금제의 이 금액이 빠집니다. 이미 저장된 판매건 마진은 바뀌지 않습니다.'))return;
-    P.items=P.items.filter(x=>x!==it);for(const t of ['mnp','dev'])for(const c of Object.values(P.common[t]))delete c[it.k];save();render();toast('지웠습니다');}
+    P.items=P.items.filter(x=>x!==it);for(const t of PT)for(const c of Object.values(P.common[t]||{}))delete c[it.k];save();render();toast('지웠습니다');}
   else if(a==='delSpot'){if(confirm('이 스팟 정책을 삭제할까요? 이미 저장된 판매건 마진은 바뀌지 않습니다.')){S.spots=S.spots.filter(s=>s.id!==t.dataset.id);save();render();}}
   else if(a==='toggleMargin'){S.settings.showMargin=!S.settings.showMargin;save();render();}
   else if(a==='resetPolicy'){if(confirm('공통 수수료·요금제 목록·수수료 항목·모델별 판매활성화를 원본값으로 되돌릴까요? 저장된 판매건 마진은 바뀌지 않습니다.')){S.policy=freshPolicy();save();render();toast('원본값으로 되돌렸습니다');}}
