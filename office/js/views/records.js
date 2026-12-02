@@ -148,14 +148,17 @@
     const r = rec || { status: mod.statuses ? mod.statuses[0] : '', ref_date: DB.today(), data: { ...preset } };
     const saleList = (mod.fields || []).some(f => f.type === 'sale') ? await sales(true) : [];
     const val = f => f.k === 'ref_date' ? r.ref_date : r.data[f.k];
+    // 온라인 실적 칸: 실적관리와 연결된 직원(온라인팀)이 쓰거나, 이미 판매경로가 들어간 건을 고칠 때만 보임
+    const flds = (mod.fields || []).filter(f => !f.online || !!DB.me.erp_pid || !!r.data.channel);
+    const sync = mod.id === 'crm' && r.data.erp_sync ? `<p class="hint">${icon('list', 14)} 실적관리 연동: ${esc(r.data.erp_sync)}</p>` : '';
     const pickData = {
       model: (mod.fields || []).some(f => f.type === 'model') ? modelGroups() : [],
       plan: (mod.fields || []).some(f => f.type === 'plan') ? planGroups(await sales()) : [],
     };
     const box = drawer((rec ? '수정 · ' : '새로 등록 · ') + mod.title, `
       <form class="form" id="rec-form">
-        ${mod.desc ? `<p class="hint">${esc(mod.desc)}</p>` : ''}
-        <div class="grid">${mod.fields.map(f => fieldHtml(f, val(f), saleList)).join('')}</div>
+        ${mod.desc ? `<p class="hint">${esc(mod.desc)}</p>` : ''}${sync}
+        <div class="grid">${flds.map(f => fieldHtml(f, val(f), saleList)).join('')}</div>
         ${rec && canChange(mod, rec) ? `<label class="fld"><span>상태</span><select name="_status">${mod.statuses.map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : ''}
         ${mod.id === 'crm' ? `<div class="pt-bar" id="pt-bar"></div>` : ''}
         <div class="row-btns sticky"><button type="button" class="btn" data-close2>취소</button><button class="btn primary">${rec ? '저장' : '등록'}</button></div>
@@ -266,6 +269,15 @@
         }
         // 대납 = 유통망지원금 + 기타대납 (기존 집계가 쓰는 daenap 합계를 같이 저장)
         if (mod.id === 'crm') data.daenap = (Number(data.daenap_official) || 0) + (Number(data.daenap_etc) || 0);
+        // 온라인 실적(모요·핫딜)은 저장하면 서버가 실적관리 판매건으로 자동 등록 → 실적관리가 받는 값인지 미리 확인
+        if (mod.id === 'crm' && (data.channel === '모요' || data.channel === '핫딜')) {
+          if (!['번호이동', '기기변경'].includes(data.type)) throw new Error('실적관리에는 번호이동·기기변경만 올라갑니다. 가입유형을 확인하거나 판매경로를 매장 판매로 바꿔 주세요');
+          if (!data.region) throw new Error('온라인 실적은 개통 지역을 골라 주세요');
+          if (data.type !== '번호이동') data.id_open = false;
+          // 요금제 월정액(실적관리 요금제 구간을 맞출 때 씀)
+          const lp = (window.LG_PLANS || []).flatMap(g => g.items || []).find(p => p.n === data.plan);
+          data.plan_fee = lp ? lp.f || 0 : 0;
+        }
         // 판매건을 연결하면 고객명을 같이 저장(목록·요약 표시용)
         if (data.sale && !data.cust) { const s = saleList.find(x => x.id === data.sale); if (s) data.cust = s.data.cust || ''; }
         const next = { ...r, data, ref_date: fm.elements.ref_date ? fm.elements.ref_date.value : r.ref_date };
