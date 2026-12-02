@@ -356,7 +356,7 @@ const DEFAULT_PAY={
     {id:'p3',name:'이호진',role:'lead',title:'팀장',base:3200000,welfare:800000}],
   staff:{mnp:1000,dev:200,new:0},
   lead:{moyo:{mnp:1000,dev:200,new:0},hotdeal:{mnp:10000,mnpId:30000,dev:5000,dev115:10000,new:0},online:{mnp:0,dev:0,new:0}},
-  addon:{ins:3000,watch:20000,net:30000,sec:0},
+  addon:{ins:3000,watch:20000,net:30000},
   grade:[[400,300000],[450,400000],[500,700000]],
   idTier:[[60,150000],[70,200000],[80,300000],[90,400000],[100,500000],[110,600000],[120,700000]]
 };
@@ -697,7 +697,7 @@ function calc(x){
 // 한 판매건이 그 사람 급여에 더하는 건당 수당
 function incFor(p,x){
   const P=S.pay,out=[];
-  if(!isPhone(x)){const k=WATCH[x.type]?'watch':x.type==='sec'?'sec':'net';return P.addon[k]?[[PAY_ADDON[k],P.addon[k]]]:[];}
+  if(!isPhone(x)){const k=WATCH[x.type]?'watch':x.type==='sec'?'sec':'net';const a=k==='sec'?P.addon.watch:P.addon[k];return a?[[PAY_ADDON[k],a]]:[];}  // 2nd 디바이스 = 워치라 워치번들과 같은 수당
   if(p.role==='staff') out.push(['온라인 전체 '+TYPE_SHORT[x.type],P.staff[x.type]||0]);
   else{
     if(x.channel==='moyo') out.push(['모요 '+TYPE_SHORT[x.type],P.lead.moyo[x.type]||0]);
@@ -1163,7 +1163,7 @@ function payView(){
     <div class="pg"><div>모요 번이${inp('lead.moyo.mnp',P.lead.moyo.mnp)}</div><div>모요 기변${inp('lead.moyo.dev',P.lead.moyo.dev)}</div><div>모요 신규${inp('lead.moyo.new',P.lead.moyo.new||0)}</div><div>핫딜 번이${inp('lead.hotdeal.mnp',P.lead.hotdeal.mnp)}</div><div>핫딜 번이 남부신분증${inp('lead.hotdeal.mnpId',P.lead.hotdeal.mnpId)}</div>
     <div>핫딜 기변${inp('lead.hotdeal.dev',P.lead.hotdeal.dev)}</div><div>핫딜 기변 115${inp('lead.hotdeal.dev115',P.lead.hotdeal.dev115)}</div><div>핫딜 신규${inp('lead.hotdeal.new',P.lead.hotdeal.new||0)}</div></div>
     <div class="sec">부가 판매 · 팀 전체 판매건 건당 (전원 공통)</div>
-    <div class="pg c3">${Object.entries(PAY_ADDON).map(([k,l])=>`<div>${k==='watch'?'워치번들 (갤럭시·애플)':l}${inp('addon.'+k,P.addon[k]||0)}</div>`).join('')}</div>
+    <div class="pg c3">${Object.entries(PAY_ADDON).filter(([k])=>k!=='sec').map(([k,l])=>`<div>${k==='watch'?'워치번들 (갤럭시·애플)':l}${inp('addon.'+k,P.addon[k]||0)}</div>`).join('')}</div><p class="note" style="margin:4px 0 0">2nd 디바이스(워치)는 워치번들과 같은 금액이 자동으로 붙습니다.</p>
     <div class="sec">온라인 전체 실적 그레이드 (정액)</div>
     <div class="pg c3">${P.grade.map((g,i)=>`<div>${inp(`grade.${i}.0`,g[0])}건 이상${inp(`grade.${i}.1`,g[1])}</div>`).join('')}</div>
     <div class="sec">번호이동 신분증 개통 · 남부 개통건만 (정액)</div>
