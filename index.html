@@ -3016,6 +3016,10 @@ body.os-body .os-head-btns .os-btn-line { border-color: #d2d2d7; color: #1d1d1f;
 .pm-stats b { white-space: nowrap; }
 @media (min-width: 961px) { .pm-stats span { white-space: nowrap; } }
 @media (min-width: 961px) and (max-width: 1200px) { .pm-stats li { padding: 0 18px; } .pm-stats li:first-child { padding-left: 0; } }
+.pm-live { display: inline-flex; align-items: center; gap: 8px; margin: 20px 0 0; font-size: 15px; font-weight: 500; color: #1d1d1f; }
+.pm-live[hidden] { display: none; }
+.pm-live i { width: 8px; height: 8px; border-radius: 50%; background: #34c759; box-shadow: 0 0 0 4px rgba(52,199,89,.18); }
+.pm-live b { font-weight: 700; }
 .pm-hero-img { position: relative; height: 420px; }
 .pm-hero-img img { position: absolute; bottom: 0; object-fit: contain; mix-blend-mode: multiply; }
 .pm-hero-img .p1 { left: 50%; width: 62%; height: 100%; transform: translateX(-50%); z-index: 2; }
@@ -3150,6 +3154,7 @@ body.os-body .footer-top { border-bottom-color: #424245; }
 <a href="#phones" class="pm-btn pm-btn-dark">휴대폰 시세 보기</a>
 <a href="http://pf.kakao.com/_xlyGxin/chat" target="_blank" rel="noopener" class="pm-btn pm-btn-line" data-kakao>카톡 상담</a>
 </div>
+<p class="pm-live" id="pmLive" hidden><i></i><span id="pmLiveTx"></span></p>
 <ul class="pm-stats">
 <li><b>10년</b><span>휴대폰 판매</span></li>
 <li><b>2만 대</b><span>연간 개통</span></li>
@@ -4868,6 +4873,19 @@ window.SITE_STORES=[{"name":"신림점","region":"서울","addr":"서울특별�
         if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return '인터넷 연결을 확인해 주세요';
         return '';
     }
+    /* 실제 신청 수 (site_app_stats: 누적·이번 달 숫자만). 함수가 없거나 숫자가 적으면 안 보임 */
+    (function () {
+        var box = document.getElementById('pmLive'), tx = document.getElementById('pmLiveTx');
+        if (!box || !tx) return;
+        rpc('site_app_stats').then(function (r) {
+            var t = r && +r.total, m = r && +r.month;
+            if (!(t >= 30)) return;
+            var html = '지금까지 온라인 신청 <b>' + t.toLocaleString('ko-KR') + '건</b>';
+            if (m >= 5) html += ' · 이번 달 <b>' + m + '건</b>';
+            tx.innerHTML = html;
+            box.hidden = false;
+        }).catch(function () {});
+    })();
     function loadStoreIds() {
         if (storeIds) return Promise.resolve(storeIds);
         return rpc('site_stores').then(function (rows) {
