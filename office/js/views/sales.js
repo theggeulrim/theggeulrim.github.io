@@ -150,6 +150,8 @@
       ['해피콜', r => hcSet.has(r.id) ? '<span class="ok">올림</span>' : '<span class="muted">없음</span>'],
       ['상태', r => badge(r.status)],
     ];
+    // 표는 자주 보는 핵심 칸만(가로 스크롤 제거). 나머지 칸은 줄을 누르면 상세에서 보고, 엑셀 저장엔 COLS 전부 들어감.
+    const MAIN = [0, 1, 2, 3, 4, 5, 10, 18].map(i => COLS[i]); // 개통일·매장·담당·고객·유형·모델·포인트·상태
 
     const draw = () => {
       const list = filtered(), ok = list.filter(r => r.status === '개통');
@@ -178,8 +180,8 @@
       $$('#sa-group tr[data-g]', el).forEach(tr => tr.onclick = () => { st[st.group === 'region' ? 'region' : st.group === 'store' ? 'store' : 'owner'] = tr.dataset.g; UI.route(); });
 
       $('#sa-sum', el).innerHTML = `<b>${list.length}</b>건 표시`;
-      $('#sa-body', el).innerHTML = list.length ? list.map(r => `<tr data-id="${r.id}">${COLS.map(([l, f]) => `<td data-l="${l}">${f(r)}</td>`).join('')}</tr>`).join('')
-        : `<tr><td colspan="${COLS.length}" class="empty">조건에 맞는 판매건이 없습니다</td></tr>`;
+      $('#sa-body', el).innerHTML = list.length ? list.map(r => `<tr data-id="${r.id}">${MAIN.map(([l, f]) => `<td data-l="${l}">${f(r)}</td>`).join('')}<td class="detail-go">자세히 ›</td></tr>`).join('')
+        : `<tr><td colspan="${MAIN.length + 1}" class="empty">조건에 맞는 판매건이 없습니다</td></tr>`;
       $$('#sa-body tr[data-id]', el).forEach(tr => tr.onclick = () => VIEWS._openDetail(crm(), tr.dataset.id));
     };
 
@@ -201,7 +203,7 @@
         <span class="seg">${isAdmin ? `<button class="${st.group === 'region' ? 'on' : ''}" data-grp="region">지역별</button>` : ''}<button class="${st.group === 'store' ? 'on' : ''}" data-grp="store">매장별</button><button class="${st.group === 'owner' ? 'on' : ''}" data-grp="owner">담당별</button></span>
         <small class="muted">줄을 누르면 그 매장·담당만 봄</small></h3><div id="sa-group"></div></div>
       <div class="sum" id="sa-sum"></div>
-      <div class="table-wrap wide-tbl"><table class="tbl"><thead><tr>${COLS.map(([l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody id="sa-body"></tbody></table></div>`;
+      <div class="table-wrap wide-tbl slim"><table class="tbl"><thead><tr>${MAIN.map(([l]) => `<th>${l}</th>`).join('')}<th></th></tr></thead><tbody id="sa-body"></tbody></table></div>`;
 
     const bind = (id, k, ev = 'change') => { const x = $('#' + id, el); if (x) x.addEventListener(ev, () => { st[k] = x.value; if (k === 'region') { st.store = ''; UI.route(); } else draw(); }); };
     bind('sa-q', 'q', 'input'); bind('sa-region', 'region'); bind('sa-store', 'store'); bind('sa-owner', 'owner'); bind('sa-type', 'type'); bind('sa-status', 'status');

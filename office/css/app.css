@@ -288,6 +288,9 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
 .seg button{border:0;background:#fff;padding:4px 10px;cursor:pointer;font-size:12px}.seg button.on{background:var(--blue);color:#fff}
 .tbl.mini td,.tbl.mini th{padding:6px 10px}.tbl.mini tr[data-g]{cursor:pointer}.tbl.mini tr[data-g]:hover{background:#f8faff}
 .wide-tbl .tbl td{white-space:nowrap;font-size:13px}
+/* 전체 판매 현황 — 핵심 칸만 보여 가로 스크롤 제거(나머지 칸은 줄 클릭 상세) */
+.wide-tbl.slim .tbl td.detail-go{color:var(--muted);text-align:right;font-size:12.5px;white-space:nowrap}
+.wide-tbl.slim .tbl tbody tr:hover td.detail-go{color:var(--blue)}
 .ok{color:var(--green)}.late{color:var(--red)}
 .bell{position:relative}.bell i{position:absolute;top:2px;right:2px;background:var(--red);color:#fff;font-style:normal;font-size:10px;border-radius:8px;padding:0 4px;line-height:15px}
 .top .bell{margin-left:auto}
@@ -326,6 +329,7 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
   .todo-wrap{grid-template-columns:1fr}.cal{order:-1}
   .prow{grid-template-columns:1fr auto}.prow input[type=text]{grid-column:1/-1;grid-row:2}
   .wide-tbl .tbl td{white-space:normal}
+  .wide-tbl.slim .tbl td.detail-go{justify-content:flex-end;color:var(--blue);margin-top:4px}
   /* iOS 입력칸 누를 때 화면 확대 막기(16px 이상) */
   input:not([type=checkbox]):not([type=radio]),select,textarea,
   .fld input:not([type=checkbox]),.fld select,.fld textarea,
