@@ -471,9 +471,10 @@ section h4{margin:0 0 8px;font-size:13px;color:var(--sub)}
 .bt-stores td:nth-child(4) small{color:var(--muted);width:34px;text-align:right}
 .bt-legend{margin-top:14px;font-size:13px;color:var(--sub);line-height:1.9}
 .bt-legend b{color:var(--ink);margin-right:6px}
-.bt-legend .tag1,.bt-legend .tag2{display:inline-block;font-weight:700;font-size:12px;padding:1px 8px;border-radius:999px;margin:0 4px}
+.bt-legend .tag1,.bt-legend .tag2,.bt-legend .tag4{display:inline-block;font-weight:700;font-size:12px;padding:1px 8px;border-radius:999px;margin:0 4px}
 .bt-legend .tag1{background:var(--blue-l);color:var(--blue)}
 .bt-legend .tag2{background:var(--amber-l);color:var(--amber)}
+.bt-legend .tag4{background:var(--red-l);color:var(--red)}
 
 /* 홈 배틀 요약 카드 */
 .battle-home{display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;text-decoration:none;color:inherit}

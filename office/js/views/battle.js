@@ -1,6 +1,6 @@
 // 배틀현황 — 삼성프리미엄 컨테스트 지점배틀(12/1~12/18)
 // 지난달 엑셀 그대로: 18개 매장·두 팀(박대한·안승열)·매장별 목표(합계 260, 팀별 130)
-// 배점: S26·S26+·S26울트라 = 전 용량 1점 / 폴드8·폴드8울트라·플립8 256 = 1점 / 플립6·S25엣지 256·폴드8울트라 512·플립8 512 = 2점 (S26FE·폴드8 512 등은 제외)
+// 배점: S26·S26+·S26울트라 = 전 용량 1점 / 폴드8·폴드8울트라·플립8 256 = 1점 / 플립6·S25엣지 256·폴드8울트라 512·플립8 512 = 2점 / Z플립7 = 4점(12/9 추가) (S26FE·폴드8 512 등은 제외)
 // 전 매장 집계는 서버 함수 ggr_battle 로 받음(개인정보 없이 매장·모델·건수만) → 전 직원이 같은 숫자를 봄
 (() => {
   const { esc, $, icon } = UI;
@@ -30,6 +30,7 @@
     'SM-F971N256': 1, 'SM-F976N256': 1, 'SM-F776N256': 1,   // Z Fold8 256 · Z Fold8 Ultra 256 · Z Flip8 256
     'SM-F741N256': 2, 'SM-S937N256': 2,                     // Z Flip6 256 · S25 Edge 256
     'SM-F976N512': 2, 'SM-F776N512': 2,                     // Z Fold8 Ultra 512 · Z Flip8 512
+    'SM-F766N256': 4,                                       // Z Flip7 256 (12/9 추가)
   };
   function point(modelStr) {
     if (!modelStr) return 0;
@@ -43,6 +44,7 @@
     // 이하 기종은 재고 기준 256GB만 인정
     if (/EDGE|엣지/.test(s)) return /256/.test(s) ? 2 : 0;        // S25 엣지 256
     if (/FLIP6|플립6/.test(s)) return 2;                          // 플립6(256만 존재)
+    if (/^SM-F766/i.test(code || '') || /FLIP7|플립7/.test(s)) return 4;   // Z플립7 4점(12/9 추가)
     if (/512/.test(s)) {                                          // 512는 폴드8울트라·플립8만 2점
       if (/(FOLD8|폴드8)(ULTRA|울트라)/.test(s)) return 2;
       if (/FLIP8|플립8/.test(s)) return 2;
@@ -66,7 +68,7 @@
       const p = point(r.model); if (!p) return;             // 배점 대상 기종만
       const n = Number(r.n) || 0;
       s.score += p * n; s.cnt += n;
-      const key = p === 2 ? '2점' : '1점';
+      const key = p + '점';
       s.by[key] = (s.by[key] || 0) + n;
     });
     const teams = CFG.teams.map(t => {
@@ -141,6 +143,7 @@
         <b>배점</b>
         <span class="tag1">1점</span> S26·S26+·S26울트라(전 용량) · 폴드8·폴드8울트라·플립8(256)
         <span class="tag2">2점</span> 플립6 · S25엣지(256) · 폴드8울트라·플립8(512)
+        <span class="tag4">4점</span> Z플립7
         <small class="muted">· S26FE·폴드8 512·타 기종은 집계 제외 (S26 본편은 전 용량)</small>
       </div>`;
   };
