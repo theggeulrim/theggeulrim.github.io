@@ -147,7 +147,7 @@
     /* ---------- 분류 ---------- */
     var CATS = {
         galaxy: { nm: '갤럭시', sub: 'S26 시리즈', ids: ['s26', 's26p', 's26u'], img: 's26.png' },
-        fold: { nm: '폴더블', sub: '플립8 / 폴드8', ids: ['flip8', 'fold8w', 'fold8u'], img: 'zflip8.png' },
+        fold: { nm: '폴더블', sub: '플립8 / 폴드8', ids: ['flip8', 'fold8w', 'fold8u', 'flip7'], img: 'zflip8.png' },
         iphone: { nm: '아이폰', sub: '18 Pro / 17', ids: ['ip18pr', 'ip18pm', 'duo', 'ip17', 'ip17pr', 'ip17pm'], img: 'ip18pro.png' },
         past: { nm: '지난 모델', sub: '아이폰 16 Pro', ids: ['ip16pr', 'ip16pm'], img: '16pr.png' }
     };
