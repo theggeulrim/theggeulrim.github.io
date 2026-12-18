@@ -13,36 +13,38 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://theggeulrim.com/songnyeon/">
-<meta name="theme-color" content="#f6f2ea">
+<meta name="theme-color" content="#070b1a">
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Gowun+Batang:wght@400;700&family=Nanum+Brush+Script&display=swap" rel="stylesheet">
 <style>
 :root{
-  --paper:#f6f2ea; --paper2:#fbf9f5; --paper3:#f1ece3;
-  --ink:#1f1c19; --sub:#6f675e; --gold:#a9825f; --line:#e2d9cb;
+  --paper:#070b1a; --paper2:#0a1020; --paper3:#0e1630;
+  --ink:#f1eadb; --sub:#a8a497; --gold:#dcb975; --line:rgba(220,185,117,.24);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
-body{background:#e9e4da;color:var(--ink);font-family:'Gowun Batang','Apple SD Gothic Neo','Malgun Gothic',serif;line-height:1.9;word-break:keep-all}
+body{background:#03050c;color:var(--ink);font-family:'Gowun Batang','Apple SD Gothic Neo','Malgun Gothic',serif;line-height:1.9;word-break:keep-all}
 .wrap{max-width:480px;margin:0 auto;background:var(--paper2);min-height:100vh;position:relative;overflow:hidden;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 a{color:inherit;text-decoration:none}
 
 /* 첫 화면 */
-.hero{position:relative;height:100vh;height:100svh;min-height:560px;max-height:920px;background:var(--paper);display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+.hero{position:relative;height:100vh;height:100svh;min-height:560px;max-height:920px;background:linear-gradient(180deg,#050816 0%,#0a1230 42%,#16224c 72%,#2b2d56 88%,#4a3a55 100%);display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-.replay{position:absolute;top:14px;right:14px;z-index:5;width:34px;height:34px;border-radius:50%;background:rgba(31,28,25,.38);display:flex;align-items:center;justify-content:center}
+.hero #sky{z-index:1}
+.h-top,.h-title,.h-info{position:relative;z-index:2}
+.replay{position:absolute;top:14px;right:14px;z-index:5;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center}
 .replay svg{width:14px;height:14px;fill:#fff;margin-left:2px}
-.h-top{margin-top:19vh;font-size:17px;letter-spacing:.42em;padding-left:.42em;color:var(--ink)}
-.h-title{margin-top:auto;position:relative;line-height:1}
+.h-top{margin-top:13vh;font-size:17px;letter-spacing:.42em;padding-left:.42em;color:var(--ink)}
+.h-title{margin-top:auto;line-height:1}
 .h-year{font-family:'Cormorant Garamond','Times New Roman',serif;font-weight:500;font-size:min(37vw,178px);letter-spacing:.01em;color:var(--ink);display:flex;justify-content:center}
 .h-year span{display:inline-block}
-.h-script{font-family:'Nanum Brush Script','Gowun Batang',cursive;font-size:min(23vw,110px);color:var(--gold);margin-top:-.36em;transform:rotate(-5deg);white-space:nowrap;position:relative;z-index:2}
+.h-script{font-family:'Nanum Brush Script','Gowun Batang',cursive;font-size:min(23vw,110px);color:var(--gold);margin-top:-.36em;transform:rotate(-5deg);white-space:nowrap;filter:drop-shadow(0 0 10px rgba(220,185,117,.4))}
 .h-script span{display:inline-block;padding:.12em .04em}
 .h-script .sp{width:.22em}
-.h-info{margin-top:auto;margin-bottom:11vh;font-size:16px;line-height:1.85;color:var(--ink)}
+.h-info{margin-top:auto;margin-bottom:30vh;text-shadow:0 1px 10px rgba(5,8,22,.8);font-size:16px;line-height:1.85;color:var(--ink)}
 .h-info b{font-weight:400;display:block}
 .h-down{position:absolute;bottom:18px;left:50%;width:1px;height:26px;background:var(--gold);transform-origin:top;z-index:4}
 
@@ -86,8 +88,8 @@ section:nth-of-type(even){background:var(--paper3)}
 .cal .g{display:grid;grid-template-columns:repeat(7,1fr);font-size:14px}
 .cal .g div{height:38px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .cal .g .w{color:var(--sub);font-size:12.5px}
-.cal .g .s{color:#b4533f}
-.cal .g .on{position:relative;color:#fff;z-index:0}
+.cal .g .s{color:#e79a86}
+.cal .g .on{position:relative;color:#0a1020;font-weight:700;z-index:0}
 .cal .g .on:before{content:"";position:absolute;width:32px;height:32px;border-radius:50%;background:var(--gold);z-index:-1}
 .dday{margin-top:20px;font-size:15px;color:var(--sub)}
 .dday b{color:var(--gold);font-weight:700}
@@ -100,16 +102,16 @@ section:nth-of-type(even){background:var(--paper3)}
 .place b{display:block;font-size:19px;font-weight:700}
 .place p{font-size:15.5px;color:var(--sub);line-height:1.8}
 .btns{display:flex;gap:8px;max-width:330px;margin:26px auto 0}
-.btns a,.btns button{flex:1;border:1px solid var(--line);background:#fff;border-radius:6px;padding:12px 0;font-size:14px;line-height:1.3}
+.btns a,.btns button{flex:1;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);border-radius:6px;padding:12px 0;font-size:14px;line-height:1.3}
 
 .end{padding:54px 28px 60px}
 .end p{font-size:15px;color:var(--sub)}
 .end b{display:block;margin-top:6px;font-size:17px;color:var(--ink);letter-spacing:.04em}
 
-.bar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(49,45,41,.96);color:#fff;display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+.bar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(4,7,16,.96);border-top:1px solid var(--line);color:#fff;display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
 .bar a,.bar button{flex:1;color:#fff;font-size:14px;padding:16px 0;line-height:1.3;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;text-align:center}
-.bar>*+*{box-shadow:-1px 0 0 rgba(255,255,255,.18)}
-.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:rgba(31,28,25,.9);color:#fff;font-size:14px;padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:11;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;white-space:nowrap}
+.bar>*+*{box-shadow:-1px 0 0 rgba(220,185,117,.24)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:rgba(220,185,117,.96);color:#0a1020;font-size:14px;padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:11;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;white-space:nowrap}
 .toast.on{opacity:1}
 
 .rv{opacity:0;transform:translateY(18px);transition:opacity .9s ease,transform .9s ease}
@@ -125,6 +127,7 @@ section:nth-of-type(even){background:var(--paper3)}
 <div class="wrap">
 
   <header class="hero" id="hero">
+    <canvas id="sky" aria-hidden="true"></canvas>
     <canvas id="cf" aria-hidden="true"></canvas>
     <button class="replay" id="replay" aria-label="오프닝 다시 보기"><svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg></button>
     <p class="h-top">초대합니다</p>
@@ -216,8 +219,43 @@ section:nth-of-type(even){background:var(--paper3)}
 
   /* 금박 꽃가루 */
   var cv=doc.getElementById('cf'), ctx=cv.getContext('2d'), W=0, H=0, dpr=1, ps=[], t0=0, last=0, run=false, vis=true;
-  var FRONT=['#e9c65c','#d7ad38','#f2dc8c','#c99a2c','#e0b94a','#f6e7ad'], BACK=['#5c4420','#7d5f26','#3f2f18','#96742f'];
-  function size(){dpr=Math.min(window.devicePixelRatio||1,2);W=hero.clientWidth;H=hero.clientHeight;cv.width=W*dpr;cv.height=H*dpr;}
+  var FRONT=['#e9c65c','#d7ad38','#f2dc8c','#c99a2c','#e0b94a','#f6e7ad'], BACK=['#a8842f','#8c6c28','#c29b3a','#7a5d22'];
+  function size(){dpr=Math.min(window.devicePixelRatio||1,2);W=hero.clientWidth;H=hero.clientHeight;cv.width=W*dpr;cv.height=H*dpr;sky();}
+
+  /* 밤하늘 · 별 · 도시 야경 (한 번만 그림) */
+  function sky(){
+    var c=doc.getElementById('sky'), x=c.getContext('2d'), sd=20261221, k, bx, B=H-50;
+    function r(){sd=(sd*16807)%2147483647;return sd/2147483647}
+    c.width=W*dpr; c.height=H*dpr; x.setTransform(dpr,0,0,dpr,0,0);
+    for(k=0;k<Math.round(W*.38);k++){
+      var sx=r()*W, sy=r()*H*.68, sr=.35+r()*r()*1.2;
+      x.globalAlpha=.25+r()*.75; x.fillStyle=r()<.2?'#ffe9b8':'#ffffff';
+      x.beginPath(); x.arc(sx,sy,sr,0,6.283); x.fill();
+      if(sr>1.15){x.globalAlpha=.12;x.beginPath();x.arc(sx,sy,sr*3.2,0,6.283);x.fill();}
+    }
+    x.globalAlpha=1;
+    var gl=x.createRadialGradient(W/2,H,0,W/2,H,W*.95);
+    gl.addColorStop(0,'rgba(255,190,120,.34)'); gl.addColorStop(.5,'rgba(255,170,120,.10)'); gl.addColorStop(1,'rgba(255,170,120,0)');
+    x.fillStyle=gl; x.fillRect(0,H*.45,W,H*.55);
+    function row(body,lit,minH,maxH,prob,alpha,tall){
+      bx=-8;
+      while(bx<W+8){
+        var bw=20+r()*34, bh=H*(minH+r()*(maxH-minH));
+        if(r()<tall) bh*=1.5+r()*.45;
+        var top=B-bh, wx, wy;
+        x.globalAlpha=1; x.fillStyle=body; x.fillRect(bx,top,bw,bh+2);
+        if(r()<.3){x.fillRect(bx+bw*.3,top-5,bw*.4,6);}
+        if(bh>H*.19&&r()<.6){x.fillRect(bx+bw/2-.6,top-16,1.2,16);x.fillStyle='#ff6b5c';x.globalAlpha=.9;x.fillRect(bx+bw/2-1,top-18,2,2);}
+        for(wy=top+6;wy<B-4;wy+=6) for(wx=bx+4;wx<bx+bw-4;wx+=5){
+          if(r()<prob){x.globalAlpha=alpha*(.45+r()*.55);x.fillStyle=r()<.14?'#fff3d6':lit;x.fillRect(wx,wy,2.2,3);}
+        }
+        bx+=bw+(r()<.25?3+r()*6:0);
+      }
+    }
+    row('#17224a','#e9c98c',.09,.2,.16,.5,.12);
+    row('#070b1a','#ffd27a',.045,.14,.34,1,.1);
+    x.globalAlpha=1; x.fillStyle='#070b1a'; x.fillRect(0,B,W,50);
+  }
   function rnd(a,b){return a+Math.random()*(b-a)}
   function make(first){
     var z=Math.random()<.14?rnd(1.7,2.5):rnd(.6,1.3);
