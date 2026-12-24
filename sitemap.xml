@@ -1,33 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
         <loc>https://theggeulrim.com/</loc>
-        <lastmod>2026-11-18</lastmod>
+        <lastmod>2026-12-24</lastmod>
         <changefreq>daily</changefreq>
         <priority>1.0</priority>
-        <image:image>
-            <image:loc>https://theggeulrim.com/hero_ip18pr.jpg</image:loc>
-            <image:title>아이폰18 Pro 256GB 번호이동 할부원금 991,000원</image:title>
-        </image:image>
-        <image:image>
-            <image:loc>https://theggeulrim.com/hero_ip17pr.jpg</image:loc>
-            <image:title>아이폰17 Pro 256GB 번호이동 할부원금 682,000원</image:title>
-        </image:image>
-        <image:image>
-            <image:loc>https://theggeulrim.com/hero_flip8.jpg</image:loc>
-            <image:title>갤럭시 Z플립8 256GB 번호이동 할부원금 663,000원</image:title>
-        </image:image>
     </url>
     <url>
         <loc>https://theggeulrim.com/price/</loc>
-        <lastmod>2026-11-18</lastmod>
+        <lastmod>2026-12-24</lastmod>
         <changefreq>daily</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
         <loc>https://theggeulrim.com/support/</loc>
-        <lastmod>2026-11-18</lastmod>
+        <lastmod>2026-12-24</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
     </url>
