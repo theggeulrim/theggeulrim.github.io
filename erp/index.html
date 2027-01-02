@@ -430,6 +430,23 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>Number(String(v).replace(/[^\d-]/g,''))||0;
 
 function freshPolicy(){const p={common:clone(DEFAULT_COMMON),models:clone(POLICY_MODELS),cost:{moyo:88000,hotdeal:88000,online:88000}};fixPolicy(p);for(const pl of p.plans){p.common.mnp[pl.id].rep=REP_MNP(pl.price);p.common.dev[pl.id].rep=0;for(const t of ['mnp','dev']){p.common[t][pl.id].volume=VOLUME(t,pl.price);p.common[t][pl.id].hq=HQ(t,pl.price);}const f=PLANFEE[pl.id];if(f){p.common.mnp[pl.id].planfee=f[0];p.common.dev[pl.id].planfee=f[1];}}return p;}
+// 01/02: 판매량·본사유통망 요금제별 금액은 policy.pp에도 따로 저장. 예전 화면을 켜 둔 창이 common 값을 전 요금제 같은 금액으로 되돌려도 여기 값이 기준
+const PPK=['volume','hq'];
+function packPP(pol){
+  if(!pol||!Array.isArray(pol.plans)||!Array.isArray(pol.items)||!pol.common)return;
+  const o={};for(const t of ['mnp','dev']){o[t]={};for(const p of pol.plans){const c=(pol.common[t]||{})[p.id]||{};o[t][p.id]={};for(const k of PPK)if(c[k]!=null)o[t][p.id][k]=c[k];}}
+  pol.pp=o;
+}
+// 서버에서 받은 정책에 요금제별 금액을 입힘. 저장된 값이 없는 요금제는 정책서 규칙 금액 (새로 채우면 true)
+function applyPP(pol){
+  if(!pol||!Array.isArray(pol.plans)||!Array.isArray(pol.items)||!pol.common)return false;
+  let ch=false;const has=new Set(pol.items.map(i=>i.k));
+  for(const t of ['mnp','dev'])for(const p of pol.plans){
+    const c=(pol.common[t]=pol.common[t]||{})[p.id]||(pol.common[t][p.id]={}),s=((pol.pp||{})[t]||{})[p.id]||{};
+    for(const k of PPK)if(has.has(k)){if(s[k]==null){c[k]=k==='volume'?VOLUME(t,p.price):HQ(t,p.price);ch=true;}else c[k]=s[k];}
+  }
+  return ch;
+}
 // 요금제 목록·수수료 항목이 없는 예전 정책에 기본값을 채우고, 빈 칸은 0원으로 (바뀌면 true)
 function fixPolicy(pol){
   if(!pol)return false;let ch=false;
@@ -485,7 +502,7 @@ const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{stora
 let S=null,ses={},acct=null,boot='loading',base=null,busy=0,stale=false,REQ=[],lgMode='in',reqEdit=false;
 const J=o=>JSON.stringify(o);
 const ZERO_LEAD={moyo:{mnp:0,dev:0},hotdeal:{mnp:0,mnpId:0,dev:0,dev115:0},online:{mnp:0,dev:0}};
-function snap(){
+function snap(){if(S)packPP(S.policy);
   const cfg={policy:J(S.policy),spots:J(S.spots),settings:J(S.settings),pay_common:J({addon:S.pay.addon,grade:S.pay.grade,idTier:S.pay.idTier}),pay_staff:J(S.pay.staff),pay_lead:J(S.pay.lead)};
   const people={};for(const p of S.pay.people)people[p.id]=J([p.name,p.title||null,p.role,p.base,p.welfare]);
   const sales={};for(const x of S.sales)if(!x._team)sales[x.id]=J(x);
@@ -542,7 +559,7 @@ async function load(){
       }
     }
   }catch(e){boot='error';acct.msg=sbErr(e);return;}
-  const fixed=fixPolicy(next.policy);
+  const ppNew=applyPP(next.policy),fixed=fixPolicy(next.policy)||ppNew;
   S=next;
   const firstRun=acct.admin&&['policy','spots','settings','pay_common','pay_staff','pay_lead'].some(k=>!c[k]);
   if(firstRun){base={cfg:{},people:snap().people,sales:snap().sales};}else base=snap();
