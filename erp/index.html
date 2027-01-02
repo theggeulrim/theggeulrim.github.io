@@ -1369,7 +1369,7 @@ function lDrawer(){
   const off=q.discountAmount==null&&q.subsidyAmount==null?null:(x.discount_type==='CONTRACT_DISCOUNT'?0:+q.subsidyAmount||0)+(+q.discountAmount||0);
   const step={wait:1,sub:2,ship:3,act:4}[g]||0;
   const ev=[...LD.notes.filter(n=>n.lead===x.uuid).map(n=>({t:Date.parse(n.created_at),c:n.kind==='call'?'var(--yel)':'var(--mint)',h:(n.kind==='call'?`<b>통화 약속 ${mdt(n.due_at)}</b>${n.done_at?' · 완료':''}${n.body?'\n':''}`:'')+esc(n.body),s:esc(n.author_name||'')+' · '+mdt(n.created_at),n})),
-    ...(x.memos||[]).map(m=>({t:mAt(m.at),c:'var(--vio)',h:esc(m.memo),s:'파트너스 메모 · '+esc(m.by||'')+' · '+(mAt(m.at)?mdt(mAt(m.at)):'')})),
+    ...(x.memos||[]).map(m=>({t:mAt(m.at),c:'var(--vio)',h:esc(m.memo),s:'파트너스 메모 · '+esc(m.by||'')+' · '+(mAt(m.at)?mdt(new Date(mAt(m.at)).toISOString()):'')})),
     ...LD.push.filter(p=>p.lead===x.uuid&&p.kind==='memo'&&p.state!=='done').map(p=>({t:Date.parse(p.created_at),c:'var(--vio)',h:esc(p.value),s:'파트너스로 보낼 메모 · '+(p.state==='fail'?'전달 실패':'전달 대기')+' · '+esc(p.author_name||'')+' · '+mdt(p.created_at),p})),
     ...LD.logs.filter(l=>l.lead===x.uuid&&l.from_status).map(l=>({t:Date.parse(l.at),c:'var(--tx3)',h:`${esc((LST[l.from_status]||[l.from_status])[0])} → <b>${esc((LST[l.to_status]||[l.to_status])[0])}</b>`,s:'상태 변경 · '+mdt(l.at)})),
     {t:Date.parse(x.applied_at),c:'var(--tx3)',h:'<b>접수</b>',s:mdt(x.applied_at)}].sort((a,b)=>b.t-a.t);
