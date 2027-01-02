@@ -1158,7 +1158,9 @@ const WHY={req:['취소 요청 (아직 취소 전)',0,'아직 취소가 확정�
 const WRE=[['no',/중복|잘못\s*(눌|신청|접수)|본인\s*(신청)?\s*(x|아님|아니)|본인신청\s*x|스패머|테스트/i],['credit',/할불|할부\s*불|연체|신용|미납|한도/],['pen',/위약|약정\s*(남|기간|종료|안\s*끝|만료)/],
   ['price',/요금제?\s*(불만|부담|비싸|높)|비싸|비쌈|출고가|가격\s*(불만|비|차이|안)|조건\s*(불만|안)|타\s*(사|업체|점)|다른\s*(곳|데|업체)/],['think',/고민|미루|미룸|보류|알아보|알아본|둘러보|생각해|나중에/],['miss',/무응답|부재|연락\s*(안|두절)|안\s*받/],['mind',/변심|취소\s*(해|요청|원|희망)/]];
 const isCan=x=>['can','req'].includes(lg(x));
-const lMemos=x=>[...LD.notes.filter(n=>n.lead===x.uuid).map(n=>({t:Date.parse(n.created_at),b:n.body||''})),...(x.memos||[]).map(m=>({t:Date.parse(String(m.at).replace(' ','T')+(/[+Z]/.test(String(m.at).slice(10))?'':'+09:00'))||0,b:m.memo||''})),{t:0,b:x.memo||''}].filter(m=>m.b.trim()).sort((a,b)=>b.t-a.t);
+// 파트너스 메모 시각은 '27-01-02 17:14'처럼 연도가 두 자리로 옴
+const mAt=a=>{const v=String(a||'').replace(/^(\d\d)-/,'20$1-').replace(' ','T');return Date.parse(v+(/[+Z]/.test(v.slice(10))?'':'+09:00'))||0;};
+const lMemos=x=>[...LD.notes.filter(n=>n.lead===x.uuid).map(n=>({t:Date.parse(n.created_at),b:n.body||''})),...(x.memos||[]).map(m=>({t:mAt(m.at),b:m.memo||''})),{t:0,b:x.memo||''}].filter(m=>m.b.trim()).sort((a,b)=>b.t-a.t);
 function lWhy(x){
   const ms=lMemos(x),set=ms.find(m=>m.b.startsWith('[취소사유] '));
   if(set){const k=Object.keys(WHY).find(k=>WHY[k][0]===set.b.slice(7));if(k)return k;}
@@ -1258,7 +1260,7 @@ const pSub=x=>{const p=lPush(x,'status');return pOpen(p)?`<small style="color:va
 const lCanEdit=x=>acct.admin||(x.assignee&&x.assignee===lMe()),lMe=()=>acct.pid&&person(acct.pid)?person(acct.pid).name:'';
 const LTO={online:['PENDING_SUBMISSION','SUBMITTED','FINAL_HAPPY_CALL_COMPLETED','SHIPPED','DELIVERED','ACTIVATED','CANCEL_REVOCATION_REQUESTED','RECEPTION_CANCELED','APPLICATION_CANCELED'],visit:['VISIT_SCHEDULED','SUBMITTED','ACTIVATED','APPLICATION_CANCELED']};
 function edBox(x){
-  const q=x.quote||{},ps=lPush(x,'status'),pa=lPush(x,'assign'),known=Array.isArray(q.next),to=(known?q.next:LTO[x.kind]||[]).filter(s=>s!==x.status&&LST[s]),can=lCanEdit(x);
+  const q=x.quote||{},ps=lPush(x,'status'),pa=lPush(x,'assign'),known=Array.isArray(q.next),to=(known?q.next:x.kind==='online'&&x.status==='RECEPTION_CANCELED'?['PENDING_SUBMISSION']:LTO[x.kind]||[]).filter(s=>s!==x.status&&LST[s]),can=lCanEdit(x);
   const names=acct.admin?[...new Set([...S.pay.people.map(p=>p.name),...LD.rows.map(r=>r.pas)].filter(Boolean))]:[];
   const wait=(p,t)=>`<p class="note" style="color:var(--yel)">${t}${p.state==='wait'&&(acct.admin||p.author===acct.uid)?` <button class="okb" data-crm="pcan" data-v="${p.id}">취소</button>`:''}</p>`;
   let h='<div class="rcb">';
@@ -1367,7 +1369,7 @@ function lDrawer(){
   const off=q.discountAmount==null&&q.subsidyAmount==null?null:(x.discount_type==='CONTRACT_DISCOUNT'?0:+q.subsidyAmount||0)+(+q.discountAmount||0);
   const step={wait:1,sub:2,ship:3,act:4}[g]||0;
   const ev=[...LD.notes.filter(n=>n.lead===x.uuid).map(n=>({t:Date.parse(n.created_at),c:n.kind==='call'?'var(--yel)':'var(--mint)',h:(n.kind==='call'?`<b>통화 약속 ${mdt(n.due_at)}</b>${n.done_at?' · 완료':''}${n.body?'\n':''}`:'')+esc(n.body),s:esc(n.author_name||'')+' · '+mdt(n.created_at),n})),
-    ...(x.memos||[]).map(m=>({t:Date.parse(String(m.at).replace(' ','T')+(/[+Z]/.test(String(m.at).slice(10))?'':'+09:00'))||0,c:'var(--vio)',h:esc(m.memo),s:'파트너스 메모 · '+esc(m.by||'')+' · '+esc(String(m.at||'').slice(5,16))})),
+    ...(x.memos||[]).map(m=>({t:mAt(m.at),c:'var(--vio)',h:esc(m.memo),s:'파트너스 메모 · '+esc(m.by||'')+' · '+(mAt(m.at)?mdt(mAt(m.at)):'')})),
     ...LD.push.filter(p=>p.lead===x.uuid&&p.kind==='memo'&&p.state!=='done').map(p=>({t:Date.parse(p.created_at),c:'var(--vio)',h:esc(p.value),s:'파트너스로 보낼 메모 · '+(p.state==='fail'?'전달 실패':'전달 대기')+' · '+esc(p.author_name||'')+' · '+mdt(p.created_at),p})),
     ...LD.logs.filter(l=>l.lead===x.uuid&&l.from_status).map(l=>({t:Date.parse(l.at),c:'var(--tx3)',h:`${esc((LST[l.from_status]||[l.from_status])[0])} → <b>${esc((LST[l.to_status]||[l.to_status])[0])}</b>`,s:'상태 변경 · '+mdt(l.at)})),
     {t:Date.parse(x.applied_at),c:'var(--tx3)',h:'<b>접수</b>',s:mdt(x.applied_at)}].sort((a,b)=>b.t-a.t);
