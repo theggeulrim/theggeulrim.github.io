@@ -1526,7 +1526,8 @@ function policyIn(wb){
 }
 
 // ── 이벤트 ──
-function setPath(root,path,v){const p=path.split('.');let o=root;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=v;}
+// 요금제 id에 점이 있는 것(d1.5)은 나누지 않음
+function setPath(root,path,v){const q=/^common\.(mnp|dev|new)\.(.+)\.([^.]+)$/.exec(path),p=q?['common',q[1],q[2],q[3]]:path.split('.');let o=root;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=v;}
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-sel],[data-tab],[data-act],[data-open],[data-filt],[data-seg] button,[data-chk],[data-polgrp],[data-polch],[data-mine],[data-spk],[data-dm],[data-hl],[data-vm]');if(!t)return;
   if(t.dataset.spk){const k=t.dataset.spk,v=t.dataset.v,cur=spPick[k];
