@@ -1084,7 +1084,7 @@ function onLeadSync(p){
 function syncTxt(){
   const t=LD&&LD.sync.last_at;if(!t)return ['off','아직 수집된 접수가 없습니다'];
   const k=Math.floor((Date.now()-Date.parse(t))/6e4);
-  return k<5?['','파트너스 접수 자동 수집 중 · 마지막 확인 '+(k<1?'방금':k+'분 전')]:['off','수집이 멈춰 있습니다 · 마지막 확인 '+mdt(t)+' · 파트너스 화면이 열려 있는지 확인하세요'];
+  return k<5?['','파트너스 접수 자동 수집 중 · 마지막 확인 '+(k<1?'방금':k+'분 전')]:['off','수집이 멈춰 있습니다 · 마지막 확인 '+mdt(t)+' · 파트너스에 로그인돼 있는지 확인하세요'];
 }
 function syncTick(){const el=document.getElementById('lsync');if(!el)return;const [c,t]=syncTxt();el.className='sync '+c;el.lastElementChild.textContent=t;}
 setInterval(syncTick,30000);
