@@ -1220,7 +1220,7 @@ function lDrawer(){
   <div class="tl">${ev.map(e=>`<div class="e" style="--c:${e.c}">${e.h}<small>${e.s}${e.n&&e.n.kind==='call'&&!e.n.done_at?`<button data-crm="done" data-v="${e.n.id}">통화 완료</button>`:''}${e.n&&(admin||e.n.author===uidMe)?`<button data-crm="ndel" data-v="${e.n.id}">삭제</button>`:''}</small></div>`).join('')}</div></aside>`;
 }
 // 파트너스 모델 이름('갤럭시 S26 울트라')을 단가표 모델 이름('갤럭시 S26 Ultra')에 맞춤
-const skuKey=s=>String(s||'').toLowerCase().replace(/갤럭시|\s/g,'').replace(/울트라/g,'ultra').replace(/플러스|plus/g,'+').replace(/프로/g,'pro').replace(/맥스/g,'max').replace(/엣지/g,'edge');
+const skuKey=s=>String(s||'').toLowerCase().replace(/갤럭시|\s/g,'').replace(/울트라/g,'ultra').replace(/플러스|plus/g,'+').replace(/프로/g,'pro').replace(/맥스/g,'max').replace(/엣지/g,'edge').replace(/플립/g,'flip').replace(/폴드/g,'fold').replace(/에어/g,'air');
 function leadToEntry(x){
   const me=ses.role==='seller'?person(ses.pid):null,r=newRow(me),k=skuKey(x.sku),cap=digits(x.storage)+(/t/i.test(x.storage||'')?'t':'g');
   const ms=S.policy.models.filter(m=>skuKey(m.model)===k),m=ms.find(m=>digits(m.cap)+(/t/i.test(m.cap)?'t':'g')===cap),p=S.policy.plans.find(p=>p.price===+(x.quote||{}).planFee);
