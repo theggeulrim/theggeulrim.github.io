@@ -1698,7 +1698,7 @@ document.addEventListener('change',e=>{
     it.l=nm;save();render();toast('항목 이름 저장');return;}
   if(el.dataset.polall){const [t,k]=el.dataset.polall.split('.');for(const c of Object.values(S.policy.common[t]))c[k]=v;save();render();toast(TYPE[t]+' 전 요금제 저장');return;}
   if(el.dataset.pol&&/^models\.\d+\.rep(Dev)?$/.test(el.dataset.pol)&&!el.value.trim()){const m=S.policy.models[Number(el.dataset.pol.split('.')[1])];if(m){delete m[el.dataset.pol.split('.')[2]];save();toast('요금제별 금액으로 계산');}return;}
-  if(el.dataset.pol){setPath(S.policy,el.dataset.pol,v);el.value=fmt(v);el.classList.add('chg');save();if(/\.(planfee|rep)$/.test(el.dataset.pol))render();toast('정책 저장');}
+  if(el.dataset.pol){setPath(S.policy,el.dataset.pol,v);el.value=fmt(v);el.classList.add('chg');save();if(/^common\./.test(el.dataset.pol))render();toast('정책 저장');}
   else if(el.dataset.pay){setPath(S.pay,el.dataset.pay,v);save();render();toast('급여표 저장');}
   else if(el.dataset.set){S.settings.target[el.dataset.set.split('.')[1]]=v;save();toast('목표 저장');}
 });
