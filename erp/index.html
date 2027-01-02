@@ -1044,15 +1044,14 @@ function saleItem(x,viewer,ck){
   return h;
 }
 
-// ── 고객관리(CRM) 2027-01-02: 파트너스 접수를 수집 프로그램이 넘겨주면 서버(erp_leads)에 모아 보여 줌. 파트너스 쪽은 읽기만 함 ──
+// ── 고객관리(CRM) 2027-01-02: 파트너스 접수를 수집 프로그램이 넘겨주면 서버(erp_leads)에 모아 보여 줌. 직원이 여기서 바꾼 상태·담당·메모만 확장 프로그램이 파트너스로 전달 ──
 const LST={RECEIVED:['접수 완료','wait'],PENDING_SUBMISSION:['신청대기','wait'],VISIT_SCHEDULED:['방문 예정','wait'],SUBMITTED:['신청 완료','wait'],FINAL_HAPPY_CALL_COMPLETED:['최종해피콜완료','sub'],
   SHIPPED:['배송중','ship'],DELIVERED:['배송 완료','ship'],ACTIVATED:['개통 완료','act'],CANCEL_REVOCATION_REQUESTED:['취소 요청','req'],
   RECEPTION_CANCELED:['접수 취소','can'],APPLICATION_CANCELED:['신청 취소','can'],AUTO_CANCEL_EXPIRED:['자동 취소','can'],ALREADY_CANCELED:['취소 처리 완료','can']};
 // 팀장님 기준(01/02): 실제 신청서를 작성한 고객 = 최종해피콜완료 + 배송중 (+개통 완료)
 const LG={wait:['신청대기','var(--yel)'],sub:['최종해피콜완료','var(--vio)'],ship:['배송중','var(--pink)'],act:['개통 완료','var(--mint)'],req:['취소 요청','var(--orange)'],can:['취소','var(--tx3)']};
 const LCAR={SKT:'SKT',KT:'KT',LGU:'LG유플러스',LGUPLUS:'LG유플러스',MVNO:'알뜰폰'},LJOIN={NUMBER_TRANSFER:'번호이동',DEVICE_CHANGE:'기기변경'},LDC={PUBLIC_SUBSIDY:'통신사 지원금',CONTRACT_DISCOUNT:'선택약정'};
-const LCAMP={MOYO_DEAL:'모요 특가',HOLYLAND:'오늘의 성지',SECRET_DEAL:'비밀특가',AFFILIATE_ALLONEBANK:'올원뱅크'};
-const SECRET=new Set(['SECRET_DEAL','MOYO_CONNECT_CRM_DEAL']); // 비밀특가는 접수·전환 집계에서 뺌
+const LCAMP={MOYO_DEAL:'모요 특가',HOLYLAND:'오늘의 성지',SECRET_DEAL:'비밀특가',MOYO_CONNECT_CRM_DEAL:'비밀특가',AFFILIATE_ALLONEBANK:'올원뱅크'};
 const lst=x=>LST[x.status]||[x.status,'wait'],lg=x=>lst(x)[1],lLive=x=>['wait','sub','ship'].includes(lg(x));
 const lCamp=x=>x.kind==='visit'?'매장 방문':x.campaign_name||LCAMP[x.campaign]||x.campaign||'기타';
 const lJoin=x=>LJOIN[x.join_type]||x.join_type||'-';
@@ -1076,12 +1075,14 @@ async function loadLeads(){
     const calls=await all(()=>sb.from('erp_lead_notes').select('*').eq('kind','call').is('done_at',null).order('id'));
     const miss=[...new Set(calls.map(c=>c.lead))].filter(u=>!have.has(u));
     for(let i=0;i<miss.length;i+=100)for(const x of await one(sb.from('erp_leads').select('*').in('uuid',miss.slice(i,i+100)))){have.add(x.uuid);rows.push({...x,old:true});}
-    const ids=[...have],notes=[],logs=[];
+    const ids=[...have],notes=[],logs=[],push=[];
     for(let i=0;i<ids.length;i+=100){const p=ids.slice(i,i+100);
       notes.push(...await all(()=>sb.from('erp_lead_notes').select('*').in('lead',p).order('id')));
-      logs.push(...await all(()=>sb.from('erp_lead_log').select('*').in('lead',p).order('id')));}
+      logs.push(...await all(()=>sb.from('erp_lead_log').select('*').in('lead',p).order('id')));
+      push.push(...await all(()=>sb.from('erp_lead_push').select('*').in('lead',p).neq('state','cancel').order('id')));}
+    for(const x of rows){x.pas=x.assignee;x.assignee=x.owner||x.assignee;}
     if(!S||boot!=='ready'||who!==(acct&&acct.uid))return;
-    LD={m,rows,notes,logs,sync:sy};lDup();ldErr='';
+    LD={m,rows,notes,logs,push,sync:sy};lDup();ldErr='';
   }catch(e){ldErr=sbErr(e);}
   finally{ldBusy=false;const again=ldAgain||VM!==m;ldAgain=false;if(again&&S&&!ldErr)loadLeads();}
   crmDraw();callTick();
@@ -1111,7 +1112,9 @@ setInterval(syncTick,30000);
 window.addEventListener('message',async e=>{
   const d=e.data;if(e.source!==window||e.origin!==location.origin||!d||d.__crm!=='req')return;
   const back=res=>window.postMessage({__crm:'res',id:d.id,res},location.origin),b=d.body||{};
-  if(!sb||boot!=='ready'||!acct||!acct.admin){back({error:'실적 관리 시스템에 관리자로 로그인돼 있지 않습니다'});return;}
+  const own=b.op==='pull'||b.op==='done';
+  if(!sb||boot!=='ready'||!acct||!(acct.admin||(own&&acct.pid))){back({error:'실적 관리 시스템에 관리자로 로그인돼 있지 않습니다'});return;}
+  if(own){try{const r=b.op==='pull'?await sb.rpc('erp_lead_push_pull',{p_me:String(b.me||'')}):await sb.rpc('erp_lead_push_done',{p_id:+b.id,p_ok:!!b.ok,p_err:String(b.err||'')});back(r.error?{error:sbErr(r.error)}:{rows:r.data||[]});}catch(err){back({error:sbErr(err)});}return;}
   if(!Array.isArray(b.rows)){back({error:'수집 형식이 맞지 않습니다'});return;}
   try{
     const r=b.op==='list'?await sb.rpc('erp_leads_sync',{p_kind:b.kind,p_rows:b.rows}):b.op==='detail'?await sb.rpc('erp_leads_detail',{p_rows:b.rows}):{error:{message:'알 수 없는 요청'}};
@@ -1134,7 +1137,7 @@ function lDup(){
   const g=new Map();LD.dup=new Set();LD.same=new Map();
   for(const x of LD.rows){const k=lKey(x);if(!k)continue;if(!LD.same.has(k))LD.same.set(k,[]);LD.same.get(k).push(x);if(!x.old){if(!g.has(k))g.set(k,[]);g.get(k).push(x);}}
   for(const a of g.values())if(a.length>1){
-    a.sort((x,y)=>SECRET.has(x.campaign)-SECRET.has(y.campaign)||LRK[lg(y)]-LRK[lg(x)]||Date.parse(y.applied_at)-Date.parse(x.applied_at));
+    a.sort((x,y)=>LRK[lg(y)]-LRK[lg(x)]||Date.parse(y.applied_at)-Date.parse(x.applied_at));
     a.slice(1).forEach(x=>{if(lg(x)!=='act')LD.dup.add(x.uuid);});}
 }
 const isDup=x=>LD.dup.has(x.uuid),lSame=x=>(LD.same.get(lKey(x))||[]).filter(y=>y!==x);
@@ -1247,17 +1250,36 @@ function lRows(){
   });
 }
 const stTag=x=>{const [l,g]=lst(x);return `<span class="st" style="color:${LG[g][1]}">${esc(l)}</span>`;};
+// 파트너스로 보내는 변경: 전달 전에는 '전달 대기', 파트너스가 받은 뒤에만 실제 상태가 바뀜
+const lNm=s=>(LST[s]||[s])[0],lPush=(x,k)=>LD.push.filter(p=>p.lead===x.uuid&&p.kind===k).pop(),pOpen=p=>p&&(p.state==='wait'||p.state==='sending');
+// 실패·전달 완료 표시는 그 뒤로 파트너스 상태가 바뀌면 숨김
+const pBad=x=>['status','assign','memo'].map(k=>lPush(x,k)).filter(p=>p&&p.state==='fail'&&(p.kind!=='status'||p.from_value===x.status)&&(p.kind!=='assign'||x.pas!==p.value));
+const pSub=x=>{const p=lPush(x,'status');return pOpen(p)?`<small style="color:var(--yel)">→ ${esc(lNm(p.value))} 전달 대기</small>`:p&&p.state==='done'&&p.from_value===x.status?`<small style="color:var(--mint)">→ ${esc(lNm(p.value))} 전달됨</small>`:pBad(x).length?'<small style="color:var(--orange)">파트너스 전달 실패</small>':'';};
+const lCanEdit=x=>acct.admin||(x.assignee&&x.assignee===lMe()),lMe=()=>acct.pid&&person(acct.pid)?person(acct.pid).name:'';
+const LTO={online:['PENDING_SUBMISSION','SUBMITTED','FINAL_HAPPY_CALL_COMPLETED','SHIPPED','DELIVERED','ACTIVATED','CANCEL_REVOCATION_REQUESTED','RECEPTION_CANCELED','APPLICATION_CANCELED'],visit:['VISIT_SCHEDULED','SUBMITTED','ACTIVATED','APPLICATION_CANCELED']};
+function edBox(x){
+  const q=x.quote||{},ps=lPush(x,'status'),pa=lPush(x,'assign'),known=Array.isArray(q.next),to=(known?q.next:LTO[x.kind]||[]).filter(s=>s!==x.status&&LST[s]),can=lCanEdit(x);
+  const names=acct.admin?[...new Set([...S.pay.people.map(p=>p.name),...LD.rows.map(r=>r.pas)].filter(Boolean))]:[];
+  const wait=(p,t)=>`<p class="note" style="color:var(--yel)">${t}${p.state==='wait'&&(acct.admin||p.author===acct.uid)?` <button class="okb" data-crm="pcan" data-v="${p.id}">취소</button>`:''}</p>`;
+  let h='<div class="rcb">';
+  if(can)h+=`<div class="nf" style="margin:0"><span>상태</span>${pOpen(ps)?`<b>${esc(lNm(ps.from_value))} → ${esc(lNm(ps.value))}</b>`:to.length?`<select id="ls_to" aria-label="바꿀 상태"><option value="">${esc(lst(x)[0])} → 바꿀 상태</option>${to.map(s=>`<option value="${s}">${esc(lNm(s))}</option>`).join('')}</select>${x.kind==='online'&&known&&!q.act?'<select id="ls_act" aria-label="개통 방식"><option value="">개통 방식</option><option value="PRE_ACTIVATION">선개통</option><option value="POST_ACTIVATION">후개통</option></select>':''}<button class="okb" data-crm="setst">변경</button>`:'<small>파트너스에서 더 바꿀 수 있는 상태가 없습니다</small>'}</div>${pOpen(ps)?wait(ps,ps.state==='sending'?'파트너스로 전달하는 중입니다.':'파트너스 전달을 기다리고 있습니다. 전달되면 상태가 바뀝니다.'):''}`;
+  if(acct.admin)h+=`<div class="nf" style="margin:${can?'10px':'0'} 0 0"><span>담당</span><select id="lo_to" aria-label="바꿀 담당"><option value="">${esc(x.assignee||'미배정')} → 바꿀 담당</option>${names.filter(v=>v!==x.assignee).map(v=>`<option>${esc(v)}</option>`).join('')}</select><button class="okb" data-crm="setow">변경</button></div>`;
+  else if(!x.assignee&&lMe())h+=`<div class="nf" style="margin:0"><span>담당</span><b>미배정</b><button class="okb rc" data-crm="setow" data-v="${esc(lMe())}">내가 맡기</button></div>`;
+  if(pOpen(pa))h+=wait({...pa,state:''},`파트너스 담당은 아직 ${esc(x.pas||'미배정')}입니다. ${esc(pa.value)}님이 연동 확장을 설치한 PC에서 파트너스를 열면 자동으로 배정됩니다.`);
+  h+=pBad(x).map(p=>`<p class="note" style="color:var(--orange)">${{status:'상태 변경('+esc(lNm(p.value))+')',assign:'담당 배정('+esc(p.value)+')',memo:'메모'}[p.kind]} 전달 실패 · ${esc(p.error||'')}${acct.admin||p.author===acct.uid?` <button class="okb" data-crm="pcan" data-v="${p.id}">확인함</button>`:''}</p>`).join('');
+  return h==='<div class="rcb">'?'':h+'</div>';
+}
 const lSku=x=>[x.sku,x.storage].filter(Boolean).join(' ')||'-';
 function lMemo(x){const n=LD.notes.filter(n=>n.lead===x.uuid&&n.kind==='memo').pop(),ps=(x.memos||[]).slice().sort((a,b)=>String(a.at)<String(b.at)?-1:1).pop();return n?n.body:ps?ps.memo:x.memo||'';}
 function lTable(){
   const rows=lRows(),cut=rows.slice(0,lMax),sh=s=>{s=String(s).replace(/\s+/g,' ');return esc(s.length>34?s.slice(0,34)+'…':s);};
   const more=rows.length>cut.length?`<button class="btn ghost" data-crm="more">${fmt(rows.length-cut.length)}건 더 보기</button>`:'';
   const cond=[fl.sp&&LSP[fl.sp][0],fl.from&&(fl.to&&fl.to!==fl.from?md(fl.from)+'~'+md(fl.to):md(fl.from)),fl.camp,fl.who,fl.q.trim()&&'‘'+fl.q.trim()+'’'].filter(Boolean);
-  const sc=rows.filter(x=>SECRET.has(x.campaign)).length,du=fl.sp==='dup'?0:rows.filter(isDup).length,cnt=`<p class="note" style="margin:0 0 8px"><b>${fmt(rows.length)}건</b>${du||sc?' ('+[du&&'중복 '+du+'건',sc&&'비밀특가 '+sc+'건'].filter(Boolean).join(', ')+' 포함)':''}${cond.length?' · '+cond.map(esc).join(' · ')+' <button class="okb" data-crm="reset">조건 풀기</button>':''}</p>`;
+  const du=fl.sp==='dup'?0:rows.filter(isDup).length,cnt=`<p class="note" style="margin:0 0 8px"><b>${fmt(rows.length)}건</b>${du?' (중복 '+du+'건 포함)':''}${cond.length?' · '+cond.map(esc).join(' · ')+' <button class="okb" data-crm="reset">조건 풀기</button>':''}</p>`;
   if(!rows.length)return cnt+'<div class="empty">맞는 접수가 없습니다</div>';
   const who=x=>esc(x.assignee||(x.kind==='visit'?x.store||'-':'미배정'));
-  if(PC())return cnt+`<div class="lfix"><table class="tbl ltb"><colgroup><col style="width:13%"><col style="width:17%"><col style="width:15%"><col style="width:28%"><col style="width:9%"><col style="width:18%"></colgroup><thead><tr><th>접수 · 경로</th><th>고객</th><th>상태</th><th>신청 내용</th><th>담당</th><th>메모 · 통화 약속</th></tr></thead><tbody>${cut.map(x=>{const c=lCalls(x)[0],m=lMemo(x);return `<tr data-crm="open" data-v="${esc(x.uuid)}" class="${lOpen===x.uuid?'on':''}${isDup(x)?' du':''}"><td>${mdt(x.applied_at)}<small>${esc(lCamp(x))}${x.visit_date?' · '+md(x.visit_date)+' 방문':''}</small></td><td><b>${esc(x.name||'-')}</b>${dupTag(x)}${x.minor?' <small style="display:inline">미성년</small>':''}<small>${esc(telFmt(x.phone))}</small></td><td>${stTag(x)}${lUnreg(x)?'<small style="color:var(--orange)">실적 미등록</small>':''}</td><td>${esc(lSku(x))}<small>${esc(x.plan||'-')}</small><small>${esc(lJoin(x))}${LDC[x.discount_type]?' · '+LDC[x.discount_type]:''}</small></td><td>${who(x)}</td><td>${m?sh(m):''}${c?`<small style="color:var(--yel)">통화 ${mdt(c.due_at)}</small>`:''}</td></tr>`;}).join('')}</tbody></table></div>${more}`;
-  return cnt+`<div class="list">${cut.map(x=>`<div class="it" data-crm="open" data-v="${esc(x.uuid)}"><div><div class="a">${esc(x.name||'-')}${dupTag(x)} <small style="color:var(--tx3);font-weight:500">${esc(telFmt(x.phone))}</small></div><div class="b">${mdt(x.applied_at)} · ${esc(lJoin(x))} · ${esc(lSku(x))}<br>${esc(lCamp(x))} · ${esc(x.assignee||(x.kind==='visit'?x.store||'-':'미배정'))}${lMemo(x)?' · '+sh(lMemo(x)):''}</div></div><div class="m" style="font-size:13px">${stTag(x)}${lUnreg(x)?'<small style="color:var(--orange)">실적 미등록</small>':''}</div></div>`).join('')}</div>${more}`;
+  if(PC())return cnt+`<div class="lfix"><table class="tbl ltb"><colgroup><col style="width:13%"><col style="width:17%"><col style="width:15%"><col style="width:28%"><col style="width:9%"><col style="width:18%"></colgroup><thead><tr><th>접수 · 경로</th><th>고객</th><th>상태</th><th>신청 내용</th><th>담당</th><th>메모 · 통화 약속</th></tr></thead><tbody>${cut.map(x=>{const c=lCalls(x)[0],m=lMemo(x);return `<tr data-crm="open" data-v="${esc(x.uuid)}" class="${lOpen===x.uuid?'on':''}${isDup(x)?' du':''}"><td>${mdt(x.applied_at)}<small>${esc(lCamp(x))}${x.visit_date?' · '+md(x.visit_date)+' 방문':''}</small></td><td><b>${esc(x.name||'-')}</b>${dupTag(x)}${x.minor?' <small style="display:inline">미성년</small>':''}<small>${esc(telFmt(x.phone))}</small></td><td>${stTag(x)}${pSub(x)}${lUnreg(x)?'<small style="color:var(--orange)">실적 미등록</small>':''}</td><td>${esc(lSku(x))}<small>${esc(x.plan||'-')}</small><small>${esc(lJoin(x))}${LDC[x.discount_type]?' · '+LDC[x.discount_type]:''}</small></td><td>${who(x)}</td><td>${m?sh(m):''}${c?`<small style="color:var(--yel)">통화 ${mdt(c.due_at)}</small>`:''}</td></tr>`;}).join('')}</tbody></table></div>${more}`;
+  return cnt+`<div class="list">${cut.map(x=>`<div class="it" data-crm="open" data-v="${esc(x.uuid)}"><div><div class="a">${esc(x.name||'-')}${dupTag(x)} <small style="color:var(--tx3);font-weight:500">${esc(telFmt(x.phone))}</small></div><div class="b">${mdt(x.applied_at)} · ${esc(lJoin(x))} · ${esc(lSku(x))}<br>${esc(lCamp(x))} · ${esc(x.assignee||(x.kind==='visit'?x.store||'-':'미배정'))}${lMemo(x)?' · '+sh(lMemo(x)):''}</div></div><div class="m" style="font-size:13px">${stTag(x)}${pSub(x)}${lUnreg(x)?'<small style="color:var(--orange)">실적 미등록</small>':''}</div></div>`).join('')}</div>${more}`;
 }
 // 일별 접수(실선)·그중 개통 완료(점선)
 function lLine(rows){
@@ -1289,7 +1311,7 @@ function crmView(me){
   if(!LD||LD.m!==VM){if(!ldBusy)setTimeout(loadLeads);return hi+'<div class="card empty">접수를 불러오는 중…</div>';}
   const cn=LD.rows.filter(x=>!x.old&&isCan(x)&&!isDup(x)&&!lBack(x)).length,vw=`<div class="vsw"><button class="${lView==='main'?'on':''}" data-crm="vw" data-v="main">접수 현황</button><button class="${lView==='can'?'on':''}" data-crm="vw" data-v="can">취소·재컨택 <b>${cn}</b></button></div>`;
   if(lView==='can')return hi+vw+'<div class="cmain" style="grid-template-columns:minmax(0,1fr)">'+canView()+'</div>'+lDrawer();
-  const base0=LD.rows.filter(x=>!x.old&&!SECRET.has(x.campaign)),rows=base0.filter(x=>!isDup(x)),du=base0.length-rows.length,sec=LD.rows.filter(x=>!x.old&&SECRET.has(x.campaign)).length;
+  const base0=LD.rows.filter(x=>!x.old),rows=base0.filter(x=>!isDup(x)),du=base0.length-rows.length;
   const n=rows.length,f=g=>rows.filter(x=>lg(x)===g).length,act=f('act'),live=rows.filter(lLive).length,td=rows.filter(x=>lDay(x)===TODAY).length,pc=(a,b)=>b?Math.round(a/b*100):0,past=f('sub')+f('ship')+act;
   const calls=LD.notes.filter(c=>c.kind==='call'&&!c.done_at).sort((a,b)=>a.due_at<b.due_at?-1:1);
   const sp=(k)=>{const c=LD.rows.filter(LSP[k][1]).length;return `<button class="srow" data-crm="sp" data-v="${k}"><span>${LSP[k][0]}</span><b class="${c&&k!=='old'&&k!=='dup'?'w':''}">${c}</b></button>`;};
@@ -1321,8 +1343,7 @@ function crmView(me){
       <div class="gbar" data-crm="g" data-v="form" style="cursor:pointer"><div><span>접수 → 신청서 작성</span><b>${past} / ${n}건 · ${pc(past,n)}%</b></div><p><i style="width:${pc(past,n)}%"></i></p></div>
       <div class="gbar"><div><span>신청서 작성 → 개통 완료</span><b>${act} / ${past}건 · ${pc(act,past)}%</b></div><p><i style="width:${pc(act,past)}%"></i></p></div>
       <div class="gbar"><div><span>접수 → 개통 완료</span><b>${act} / ${n}건 · ${pc(act,n)}%</b></div><p><i style="width:${pc(act,n)}%"></i></p></div>
-      <p class="note">신청서 작성 = 최종해피콜완료·배송중·개통 완료${du?'. 중복 '+du+'건은 모수에서 뺐습니다.':''}</p>
-      ${sec?`<p class="note">비밀특가 ${sec}건은 접수·전환 집계에서 뺐고, 고객 목록에는 있습니다.</p>`:''}</div>
+      <p class="note">신청서 작성 = 최종해피콜완료·배송중·개통 완료${du?'. 중복 '+du+'건은 모수에서 뺐습니다.':''}</p></div>
     <div class="card calls">${cardH('통화 약속',calls.length+'건')}${calls.slice(0,8).map(c=>{const x=LD.rows.find(r=>r.uuid===c.lead);return x?`<div class="cl" data-crm="open" data-v="${esc(x.uuid)}"><div>${esc(x.name||'-')}<small>${esc(c.body||lSku(x))}</small></div><time class="${Date.parse(c.due_at)<Date.now()?'w':''}">${mdt(c.due_at)}</time><button class="okb" data-crm="done" data-v="${c.id}">완료</button></div>`:'';}).join('')||'<div class="empty">잡힌 통화가 없습니다</div>'}${calls.length>8?'<button class="srow" data-crm="sp" data-v="call"><span>통화 약속 전체</span><b>'+calls.length+'</b></button>':''}</div>
     ${admin?`<div class="card">${cardH('많이 찾는 모델','접수 많은 순')}${lModels(md2)}</div>`:''}
   </div></div>${lDrawer()}`;
@@ -1347,18 +1368,18 @@ function lDrawer(){
   const step={wait:1,sub:2,ship:3,act:4}[g]||0;
   const ev=[...LD.notes.filter(n=>n.lead===x.uuid).map(n=>({t:Date.parse(n.created_at),c:n.kind==='call'?'var(--yel)':'var(--mint)',h:(n.kind==='call'?`<b>통화 약속 ${mdt(n.due_at)}</b>${n.done_at?' · 완료':''}${n.body?'\n':''}`:'')+esc(n.body),s:esc(n.author_name||'')+' · '+mdt(n.created_at),n})),
     ...(x.memos||[]).map(m=>({t:Date.parse(String(m.at).replace(' ','T')+(/[+Z]/.test(String(m.at).slice(10))?'':'+09:00'))||0,c:'var(--vio)',h:esc(m.memo),s:'파트너스 메모 · '+esc(m.by||'')+' · '+esc(String(m.at||'').slice(5,16))})),
+    ...LD.push.filter(p=>p.lead===x.uuid&&p.kind==='memo'&&p.state!=='done').map(p=>({t:Date.parse(p.created_at),c:'var(--vio)',h:esc(p.value),s:'파트너스로 보낼 메모 · '+(p.state==='fail'?'전달 실패':'전달 대기')+' · '+esc(p.author_name||'')+' · '+mdt(p.created_at),p})),
     ...LD.logs.filter(l=>l.lead===x.uuid&&l.from_status).map(l=>({t:Date.parse(l.at),c:'var(--tx3)',h:`${esc((LST[l.from_status]||[l.from_status])[0])} → <b>${esc((LST[l.to_status]||[l.to_status])[0])}</b>`,s:'상태 변경 · '+mdt(l.at)})),
     {t:Date.parse(x.applied_at),c:'var(--tx3)',h:'<b>접수</b>',s:mdt(x.applied_at)}].sort((a,b)=>b.t-a.t);
   return `<div class="dwb" data-crm="close"></div><aside class="dw" aria-label="고객 상세"><div class="dh"><div><h3>${esc(x.name||'-')}</h3><div style="margin-top:4px">${stTag(x)} <small style="color:var(--tx3)">${x.status_at?mdt(x.status_at):''}</small></div></div><button class="x" data-crm="close" aria-label="닫기">✕</button></div>
   <div class="pb">${tel.length>8&&!/\*/.test(x.phone)?`<a href="tel:${tel}">${esc(telFmt(x.phone))} 전화</a><button data-crm="copy" data-v="${esc(telFmt(x.phone))}">번호 복사</button>`:''}${sale?'':`<button class="y" data-crm="toentry">판매 등록으로 넘기기</button>`}</div>
-  ${step?`<div class="stp">${['신청대기','최종해피콜완료','배송중','개통 완료'].map((l,i)=>`<div class="${i<step?'on':''}"><i></i>${l}</div>`).join('')}</div>`:rcBox(x)}${sameBox(x)}
-  <div class="ib">${row('실적 등록',sale?md(sale.date)+' · '+(person(sale.staffId)?.name||'-'):g==='act'?'아직 없음':'')}${row('접수',mdt(x.applied_at))}${row('경로',lCamp(x))}${row('담당',x.assignee||(x.kind==='visit'?'':'미배정'))}${row('매장',x.store)}${row('방문 예정',x.visit_date&&md(x.visit_date))}${row('미성년',x.minor?'예':'')}</div>
+  ${step?`<div class="stp">${['신청대기','최종해피콜완료','배송중','개통 완료'].map((l,i)=>`<div class="${i<step?'on':''}"><i></i>${l}</div>`).join('')}</div>`:rcBox(x)}${edBox(x)}${sameBox(x)}
+  <div class="ib">${row('실적 등록',sale?md(sale.date)+' · '+(person(sale.staffId)?.name||'-'):g==='act'?'아직 없음':'')}${row('접수',mdt(x.applied_at))}${row('경로',lCamp(x))}${row('담당',x.assignee||(x.kind==='visit'?'':'미배정'))}${x.owner&&x.owner!==x.pas?row('파트너스 담당',x.pas||'미배정'):''}${row('매장',x.store)}${row('방문 예정',x.visit_date&&md(x.visit_date))}${row('미성년',x.minor?'예':'')}</div>
   <div class="ib">${row('유형',lJoin(x)+(LDC[x.discount_type]?' · '+LDC[x.discount_type]:''))}${row('지금 통신사',LCAR[x.carrier]||x.carrier)}${row('모델',lSku(x)+(x.color?' · '+x.color:''))}${row('요금제',x.plan)}${row('월정액',w(q.planFee))}${row('출고가',w(q.retailPrice))}${row('총 할인액',w(off))}${row('할부원금',w(q.payableAmount??q.totalInstallmentAmount))}</div>
-  <p class="note">상태·담당은 파트너스에서 바꾸면 여기에 자동으로 반영됩니다.</p>
   <h3 style="font-size:16px;margin:14px 0 8px">메모·통화 약속</h3>
   <textarea id="ln_body" maxlength="2000" placeholder="상담 내용을 적으세요">${esc(lDraft.body)}</textarea>
-  <div class="nf"><span>통화 약속</span><input id="ln_due" type="datetime-local" value="${esc(lDraft.due)}"><button class="okb" data-crm="note">저장</button></div>
-  <div class="tl">${ev.map(e=>`<div class="e" style="--c:${e.c}">${e.h}<small>${e.s}${e.n&&e.n.kind==='call'&&!e.n.done_at?`<button data-crm="done" data-v="${e.n.id}">통화 완료</button>`:''}${e.n&&(admin||e.n.author===uidMe)?`<button data-crm="ndel" data-v="${e.n.id}">삭제</button>`:''}</small></div>`).join('')}</div></aside>`;
+  <div class="nf"><span>통화 약속</span><input id="ln_due" type="datetime-local" value="${esc(lDraft.due)}"><button class="okb" data-crm="note">저장</button></div>${lCanEdit(x)?`<label class="note" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="ln_pt"${lDraft.pt?' checked':''} style="width:auto"> 메모를 파트너스에도 남기기</label>`:''}
+  <div class="tl">${ev.map(e=>`<div class="e" style="--c:${e.c}">${e.h}<small>${e.s}${e.n&&e.n.kind==='call'&&!e.n.done_at?`<button data-crm="done" data-v="${e.n.id}">통화 완료</button>`:''}${e.n&&(admin||e.n.author===uidMe)?`<button data-crm="ndel" data-v="${e.n.id}">삭제</button>`:''}${e.p&&e.p.state!=='sending'&&(admin||e.p.author===uidMe)?`<button data-crm="pcan" data-v="${e.p.id}">보내지 않기</button>`:''}</small></div>`).join('')}</div></aside>`;
 }
 // 파트너스 모델 이름('갤럭시 S26 울트라')을 단가표 모델 이름('갤럭시 S26 Ultra')에 맞춤
 const skuKey=s=>String(s||'').toLowerCase().replace(/갤럭시|\s/g,'').replace(/울트라/g,'ultra').replace(/플러스|plus/g,'+').replace(/프로/g,'pro').replace(/맥스/g,'max').replace(/엣지/g,'edge').replace(/플립/g,'flip').replace(/폴드/g,'fold').replace(/에어/g,'air');
@@ -1412,10 +1433,19 @@ document.addEventListener('click',async e=>{
   else if(a==='close'){if(lDraft.body.trim()&&!confirm('저장하지 않은 메모가 있습니다. 닫을까요?'))return;lOpen=null;lDraft={body:'',due:''};render();}
   else if(a==='copy'){try{await navigator.clipboard.writeText(v);toast('번호를 복사했습니다');}catch(err){toast('복사하지 못했습니다');}}
   else if(a==='toentry'){const x=LD.rows.find(r=>r.uuid===lOpen);if(x)leadToEntry(x);}
+  else if(a==='setst'){const x=LD.rows.find(r=>r.uuid===lOpen),s=document.getElementById('ls_to'),c=document.getElementById('ls_act');if(!x||!s)return;
+    if(!s.value){toast('바꿀 상태를 고르세요');return;}if(c&&!c.value){toast('선개통·후개통을 고르세요');return;}
+    if(!confirm((x.name||'고객')+'님 상태를 ‘'+lst(x)[0]+'’에서 ‘'+lNm(s.value)+'’(으)로 바꿀까요?\n파트너스에 전달되면 고객에게 알림톡이 나갈 수 있습니다.'))return;
+    t.disabled=true;const p={p_lead:x.uuid,p_to:s.value,p_act:c?c.value:null};s.blur();if(await lNote(sb.rpc('erp_lead_set_status',p)))toast('상태 변경을 넣었습니다. 파트너스에 전달되면 바뀝니다');else t.disabled=false;}
+  else if(a==='setow'){const x=LD.rows.find(r=>r.uuid===lOpen),s=document.getElementById('lo_to'),w=v||(s&&s.value);if(!x)return;if(!w){toast('바꿀 담당을 고르세요');return;}
+    if(!confirm((x.name||'고객')+'님 담당을 '+w+'(으)로 바꿀까요?'+(x.kind==='online'?'\n파트너스 배정은 한 번 전달되면 취소할 수 없습니다.':'')))return;
+    t.disabled=true;if(s)s.blur();if(await lNote(sb.rpc('erp_lead_set_owner',{p_lead:x.uuid,p_name:w})))toast('담당을 '+w+'(으)로 바꿨습니다');else t.disabled=false;}
+  else if(a==='pcan'){t.disabled=true;if(await lNote(sb.rpc('erp_lead_push_cancel',{p_id:+v})))toast('지웠습니다');else t.disabled=false;}
   else if(a==='note'){
     const body=lDraft.body.trim(),due=lDraft.due;if(!body&&!due){toast('메모나 통화 시각을 넣으세요');return;}
     t.disabled=true;const keep=lDraft;lDraft={body:'',due:''};
-    const ok=await lNote(sb.from('erp_lead_notes').insert({lead:lOpen,kind:due?'call':'memo',body,due_at:due?due+':00+09:00':null}));
+    let ok=true,sent=false;if(keep.pt&&body){ok=sent=await lNote(sb.rpc('erp_lead_send_memo',{p_lead:lOpen,p_body:body}));if(ok)keep.pt=false;}
+    if(ok&&(due||!sent))ok=await lNote(sb.from('erp_lead_notes').insert({lead:lOpen,kind:due?'call':'memo',body,due_at:due?due+':00+09:00':null}));
     if(!ok)lDraft=keep;else toast('저장했습니다');render();}
   else if(a==='done'){t.disabled=true;if(await lNote(sb.from('erp_lead_notes').update({done_at:new Date().toISOString()}).eq('id',+v)))toast('통화 완료');else t.disabled=false;}
   else if(a==='ndel'){if(confirm('이 메모를 삭제할까요?'))await lNote(sb.from('erp_lead_notes').delete().eq('id',+v));}
@@ -1426,6 +1456,7 @@ document.addEventListener('input',e=>{const el=e.target;
   if(el.id==='ln_body')lDraft.body=el.value;else if(el.id==='ln_due')lDraft.due=el.value;
   else if(el.hasAttribute&&el.hasAttribute('data-lq')){fl.q=el.value;lMax=100;document.querySelectorAll('[data-lq]').forEach(o=>{if(o!==el)o.value=el.value;});if(LD)lTab();}
 });
+document.addEventListener('change',e=>{if(e.target.id==='ln_pt')lDraft.pt=e.target.checked;});
 document.addEventListener('change',async e=>{const u=e.target.dataset&&e.target.dataset.crmwhy;if(!u)return;const v=e.target.value;e.target.blur();
   if(await lNote(sb.from('erp_lead_notes').insert({lead:u,kind:'memo',body:'[취소사유] '+WHY[v][0]})))toast('취소 사유를 저장했습니다');});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.crmsel;if(k){fl[k]=e.target.value;e.target.blur();render();}});
